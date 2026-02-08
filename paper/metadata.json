@@ -1,0 +1,23 @@
+{
+	"title": "PrivacyGuard: Exploring Hidden Cross-App Privacy Leakage Threats In IoT Apps",
+	"keywords": ["IoT security and privacy", "privacy leakage", "IoT app privacy"],
+	"abstract": "",
+	"authors": [
+		{
+			"first_name": "Zhaohui",
+			"last_name": "Wang",
+			"institution": "The University of Kansas"
+		},
+		{
+			"first_name": "Bo",
+			"last_name": "Luo",
+			"institution": "The University of Kansas"
+		},
+		{
+			"first_name": "Fengjun",
+			"last_name": "Li",
+			"institution": "The University of Kansas"
+		}
+	],
+	"attestation": "[Please add attestation sentence from camera-ready guideline here]"
+}

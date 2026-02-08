@@ -1,0 +1,115 @@
+\section{Cross-App Privacy Leakage}
+\label{sec-crossapp}
+
+\subsection{Cross-App Rule Chaining}
+\label{subsec:chaining}
+
+The cross-app privacy leakage occurs only when the rules of multiple installed apps can be chained together. 
+
+
+
+%\vspace{1mm} 
+\noindent {\bf Rule Chaining and App Chaining. } Rules can be chained in two ways. First, two rules are chained if one's action activates the other's trigger, referred to as an \textit{{\bf {\em activate}}} relation. Secondly, they are chained if one's action satisfies the condition of the other, referred to as an \textit{{\bf {\em enable}}} relation. 
+
+As shown in Figure~\ref{fig:chains}(a), the action $a_{\mathbf{R}_1}$ directly fires the trigger $t_{\mathbf{R}_2}$, so rules $R_1$ and $R_2$ have an \textit{activate} relation represented by the dashed arrow. As shown in Figure~\ref{fig:chains}(b), the action $a_{\mathbf{R}_3}$ enables the condition $c_{\mathbf{R}_4}$. Hence, $R_3$ and $R_4$ form an \textit{enable} relation. Two apps are chained if their rules form an \textit{activate} or an \textit{enable} relation. In Figure~\ref{fig:chains}(c), multiple apps $\mathbf{A}_1, ..., \mathbf{A}_n$ can be linked together if their rules $\mathbf{R}_1, ..., \mathbf{R}_n$ are chained. %The app chain may contain arbitrary numbers of apps with \textit{activate} and/or \textit{enable} relations. 
+The first app and the last app are called the entry and exit apps, respectively.
+%We identify two scenarios in which the rules can be chained. First, two rules can be chained if one's action activates the other's trigger. As shown in Figure~\ref{fig:chains}(a), the action $a_{\mathbf{R}_1}$ directly fires the trigger $t_{\mathbf{R}_2}$, where the dashed arrow denotes the chaining relationship. It shows a \textit{{\bf {\em triggered}}} relationship that links apps $\mathbf{R}_1$ and $\mathbf{R}_2$. Please refer to Table~\ref{tbl:cross-app} for the triggers and actions of the example apps.
+%Meanwhile, two rules can be chained if one's action satisfies the condition of the other. As shown in Figure~\ref{fig:chains}(b), the action $a_{\mathbf{R}_1}$ enables the condition $c_{\mathbf{R}_5}$, linking two apps $\mathbf{R}_1$ and $\mathbf{R}_5$. We call this an \textit{{\bf {\em enabled}}} relationship. 
+
+
+\vspace{1mm} 
+\noindent {\bf Relations between Events and Rules.} Rules can be chained either \textit{explicitly} or \textit{implicitly}\cite{wang2019charting}. Explicit rule chaining occurs when the action event of one rule \textit{activates} or \textit{enables} another rule on the same device. Similarly, when the action event of one rule influences the physical channel shared with the trigger event or condition event of another rule on different devices, this action \textit{implicitly} \textit{activates} or \textit{enables} another rule. Therefore, rule chaining is associated with trigger, condition, and action events, as well as the devices and physical channels involved.
+
+%\vspace{1mm} 
+\noindent \textsf{\underline{Device and physical medium.}} Consider a device $s$ with a set of {\em commands} denoted as $\mathcal{C}(s)$ and {\em attributes} with {\em values} denoted as $\mathcal{A}(s)$ and $\mathcal{V}(s)$, respectively. A device may associate with an optional {\em physical channel}, denoted as $s.channel$, which either influences the device to change (some of) its attribute value(s) or gets influenced by some device commands. 
+
+
+%\vspace{1mm} 
+\noindent \textsf{\underline{Event.}} An event $e$ on a device may execute a subset of commands, denoted as $\mathcal{C}(e)$, and change the values of a subset of attributes, denoted as $\mathcal{A}(e)$ and $\mathcal{V}(e)$, respectively. The execution of the event occurs under a condition (called a {\em constraint}), which involves a subset of device attributes, i.e., $\mathcal{A}(e.constraint)$. The constraint is satisfied if these attributes hold values in $\mathcal{V}(e.constraint)$. Next, we formally define the $\mathsf{match}$ and $\mathsf{influence}$ relations.
+
+\vspace{1mm} 
+\noindent {\it Definition 1 ($\mathsf{match}$).} Events $p$ and $q$ have a {\em match} relation if they occur on the same device and by calling commands in $\mathcal{C}(p)$, $p$ changes the device state so that the constraint of $q$ is satisfied. 
+%which results in a change to the device attribute(s) that satisfies the constraint of $t$.
+
+\vspace{1mm}
+$ match(p,q) \equiv (s(p)=s(q)) $ 
+
+$\;\;\;\;\;\;\;\;\;\;\;\;\;\;\;\;\;\; \wedge \; ((\forall \: attr \in ( \: \mathcal{A}(p) \cap \mathcal{A}(q.constraint))) $
+
+$\;\;\;\;\;\;\;\;\;\;\;\;\;\;\;\;\; \Rightarrow (attr.value \in \mathcal{V}(q.constraint))) $ 
+
+\vspace{2mm} 
+\noindent {\it Definition 2 ($\mathsf{influence}$).} Events $p$ and $q$ have an {\em influence} relation if they occur on different devices but share the same physical channel.
+
+\vspace{1mm}
+$ influence(p,q) \equiv ( s(p) \neq s(q) ) \; $
+
+$\;\;\;\;\;\;\;\;\;\;\;\;\;\;\;\;\;\;\;\;\;\;\; \wedge \; (s(p).channel=s(q).channel) $
+
+\vspace{2mm} 
+Based on these definitions, we further define the triggered and enabled relations between two rules, i.e., $R_i$ with an action event $a$ and $R_j$ with a trigger event $t$. $R_j$ has a condition, which is a set of constraints extracted from all the execution paths from the entry point to sinks excluding the constraint of the trigger event $t$. We denote the condition events of a TCA rule as $\mathcal{B}=\{b_1,...,b_k\}$.
+
+\vspace{2mm} 
+\noindent {\it Definition 3 ($\mathsf{activate}$).} $R_i$ activates $R_j$ if $a$ and $t$ hold either a {\em match} or an {\em influence} relation. 
+
+\vspace{1mm}
+$activate(R_i,R_j) \equiv \; ( \forall \: a \in R_i, t \in R_j, $
+
+$\;\;\;\;\;\;\;\;\;\;\;\;\;\;\;\;\;\;\;\;\;\;\;\;\;\;\;\; (match(a,t) \; \vee \; influence(a,t))  )$ 
+
+\vspace{2mm} 
+\noindent {\it Definition 4 ($\mathsf{enable}$).} $R_i$ enables $R_j$ if $a$ and at least one of the condition events of $R_j$ hold either a {\em match} or an {\em influence} relation. 
+
+\vspace{1mm}
+$enable(R_i,R_j) \equiv \; ( \forall \: a \in R_i, (\exists \: b \in \mathcal{B},$
+
+$\;\;\;\;\;\;\;\;\;\;\;\;\;\;\;\;\;\;\;\;\;\;\;\;\;\; ( match(a,b) \; \vee \; influence(a,b) )) )$ 
+
+\begin{figure}[t]
+	\centering
+	\includegraphics[width=0.9\linewidth]{pic/chains.pdf}
+    \captionsetup{font=footnotesize}
+	\caption{(a) \textit{Activate} Relation; (b) \textit{Enable} Relation; (c) Multi-Apps Chain.}
+	\label{fig:chains}
+ \vspace{-7mm}
+\end{figure}
+
+
+\begin{figure}[t]
+	\centering
+	% \begin{tabular}{c}
+	\includegraphics[width=1\linewidth]{pic/probability.pdf}
+	% \end{tabular}{c}
+ \captionsetup{font=footnotesize}
+    \caption{Examples of the probability inference for cross-app chains. $P_E$ and $P_I$ denote the execution and inference probabilities, respectively.}
+	\label{fig:probability}
+      \vspace{-5mm}
+\end{figure}
+
+\subsection{Privacy Inferences from Cross-App Chains}
+\label{subsec:privay_infer}
+
+Next, we explain privacy inferences drawn from cross-app chains. 
+
+
+%\vspace{1mm} 
+\noindent {\bf Privacy Inferences. } When multiple apps form a cross-app chain and the execution of the action event of the exit app is observed, one could infer that: (1) at least one trigger of the entry app is activated, and if so (2) along the path from this trigger to the executed action of the exit app, {\em all} the trigger events are activated, {\em all} the conditions are satisfied, and {\em all} the actions are executed. We proceed by identifying the devices and device states associated with these triggers, conditions, and actions, retrieving their privacy labels, and inferring potential privacy leakage of the cross-app chain.
+
+For example, two apps in Figure~\ref{fig:probability}(a) are chained together, since the action $a_1$ can activate the trigger $t_2$. App $A_1$ has two triggers, $t_1$ and $t_3$, and three TCA rules leading to action $a_1$. Meanwhile, app $A_2$ with triggers $t_2$ and $t_4$ has two TCA rules leading to action $a_2$. From the execution of $a_2$, we can infer that conditions $c_4$ and $c_5$ are deterministically satisfied. If $c_4$ or $c_5$ is associated with privacy-related data or devices (e.g., a lock), this inference results in privacy leakage. We could also infer that either the trigger $t_2$ or $t_4$ is activated, however, we cannot determine which trigger is executed since they have an equal activation probability. Similarly, if $t_2$ is activated by $a_1$, we cannot determine whether $t_1$ or $t_3$ was activated, or which condition was satisfied, because three TCA rules in $A_1$ share the same action. This example illustrates a probability-based inference method for cross-app privacy analysis. An app's triggers or conditions can be activated or enabled by several apps, and each app can have multiple TCA rules that share the same action. As a result, most probability inferences are non-deterministic. 
+
+The inferences made based on cross-app interactions reveal information about {\em device states} of all the devices associated with the triggers, conditions, and actions in the app chain, which may be privacy-sensitive. As discussed in Section~\ref{sec-privacy}, these device clusters with one or multiple privacy labels are considered sensitive. In certain scenarios, we can precisely identify the devices in use. For instance, in SmartThings rules, the device ID can be obtained from the rule's JSON files. This allows us to determine the exact device used in the rule by accessing the device IDs of each device. Similarly, in some IFTTT applets, the exact device can be identified through the service name defined in the IFTTT documentation.
+
+
+However, there are scenarios where the devices associated with the rules are unknown. In such cases, we can deduce the device from its textual descriptions or system-defined interfaces. SmartThings employs a capability-based permission model to regulate a SmartApp's access to a SmartDevice. This model maintains a list of capabilities~\cite{st-capabilities}, outlining each capability's purpose, use cases, commands, attributes, etc. Most capabilities can be directly mapped to specific devices in a deterministic manner. For instance, the \textit{presence} capability is exclusively associated with presence sensors. Nonetheless, certain capabilities can be linked to different devices, and in such instances, we can only infer the devices from the textual descriptions. For example, capabilities like \textit{switch}, \textit{button}, \textit{outlet}, and \textit{switchLevel} can grant access to all devices with on/off functionality. We need to extract information about the device, called {\em device profile}, from the app's textual data, and privacy labels need to be assigned to each device based on this information.
+
+
+
+% \textcolor{red}{In particular, the device states are attributes of devices (or their components), which require corresponding capabilities to access. Some capabilities are privacy-sensitive and therefore carry a privacy indication about the relevant privacy threats, as discussed in Section~\ref{sec-privacy}. Therefore, we extract the capabilities related to the changes in device states and use them for privacy inferences. }
+
+% \textcolor{red}{In particular, if at least one capability extracted from all the related devices on an app chain is privacy-sensitive, we consider the chain sensitive and with a {\em strong indicator} for privacy inference. A chain may contain multiple non-sensitive capabilities, which may be associated together as a strong indicator. Besides, there may exist multiple chains, each with a weak privacy indication. We consider both cases as chains with {\em weak indicators}. Combining these indicators may lead to a strong privacy inference. Finally, we consider {\em context-aware privacy inference}, which integrates the context information into privacy inference to reinforce or falsify the capability-based indicators.}
+
+
+
+%\vspace{1mm} 
+\noindent {\bf Privacy Leakage Risks.} A privacy risk occurs when data with privacy indication is disclosed, not all cross-app chains have a privacy leakage risk. For example, SmartThings provides two APIs, i.e., messaging and Internet, for apps to interact with external services. Only if an app uses these APIs to send \textit{sensitive} data out without informing the users~\cite{babun2021real} or send data to unknown endpoints, it poses a privacy risk. Therefore, only the cross-app chains whose exit app has \textit{taint sinks} are considered to have potential privacy leakage risks. Furthermore, the simultaneous occurrence of two or more sinks may indicate a strong correlation between the events that triggered them, which can be used to infer the likelihood of a common trigger, condition, or action being executed.
+ 

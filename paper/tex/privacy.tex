@@ -1,0 +1,99 @@
+\section{Privacy Threat Categorization}
+\label{sec-privacy}
+
+Existing studies on IoT app privacy often adopt coarse-grained privacy labels. They either consider all types of device information sensitive~\cite{celik2018sensitive,babun2021real} or use over-general privacy labels such as private, public, or other~\cite{surbatovich2017some,cobb2020risky,hsu2019safechain}, which are not informative about the privacy leakages. In practice, informative privacy implications are desired, which help users understand the privacy risks and implement precise privacy controls tailored to the unique needs of IoT devices. In this work, we design fine-grained privacy labels and assign them to different IoT devices (or device clusters).
+
+\begin{table}[t]
+	\centering
+	\begin{scriptsize}
+		\begin{tabular}{p{1cm}|p{6.6cm}}
+        % \begin{tabular}{l|l}
+			\hline
+			\textbf{Cluster} & \textbf{Devices}  \\ \hline \hline
+            Activity & \textsf{activity sensor,bathtub,bed,shower,sleep sensor} \\ \hline
+            Appliance & \textsf{blender,blind,boiler,cleaner,coffee-maker,A/C,cooker,cooktop,cooler,curtain,
+            dishwasher,dryer,fan,faucet,fireplace,freezer,fryer,heater,kettle,light,microwave,
+            mop,mower,oven,printer,projector,refrigerator,stove,tv,vacuum,washer} \\ \hline
+            Car & \textsf{car,vehicle} \\ \hline
+            Door & \textsf{door,garage door,gate,window} \\ \hline
+            Fitness & \textsf{step sensor,watch,wristband} \\ \hline
+            Health & \textsf{body mass index sensor,body weight sensor,health,medicine} \\ \hline
+            Location & \textsf{geolocation} \\ \hline
+            Lock & \textsf{lock} \\ \hline
+            Monitoring & \textsf{camera,audio,image,speech,video} \\ \hline
+            Music & \textsf{player,soundbar,speaker} \\ \hline
+            Presence & \textsf{location mode,occupancy sensor,presence sensor} \\ \hline
+		\end{tabular}
+	\end{scriptsize}
+    \captionsetup{font=footnotesize}
+	\caption{Clusters of privacy-sensitive devices.}
+	\label{tbl:dev_cluster}
+     \vspace{-10mm}
+\end{table}
+
+\noindent {\bf Device Clusters. } 
+IoT devices gather and process various types of data, some of which are privacy-sensitive. To assess potential privacy risks, we need to identify devices handling sensitive data, which is challenging due to device diversity and data heterogeneity. 
+
+We first collected a list of 88 types of supported devices from popular IoT platforms, i.e., Google Smart Home, Apple HomeKit, and SmartThings \cite{smartthing,google,apple}. Using the spaCy NLP library~\cite{spacy}, we computed the word embeddings of device names and applied the Agglomerative clustering~\cite{sklearn} to group them based on the distances. Subsequently, we cross-referenced the clusters with the official service categories in IFTTT \cite{ifttt} and merged smaller clusters. For instance, cleaners and vacuums were in the same cluster. They were merged with the boiler cluster to form the appliance cluster. Finally, we adjusted the remaining categories according to their privacy implications. For example, as the sensory data related to the bed devices often indicates sleep patterns or occupancy, we move it from the appliance cluster to a new activity cluster. We also added new clusters for the lock, door, and presence devices that are frequently used in IoT apps. Table~\ref{tbl:dev_cluster} lists the final clusters of privacy-sensitive IoT device types.
+
+%As a result, we introduced four new categories: \textit{Activity}, \textit{Lock}, \textit{Door}, and \textit{Presence}, and reported the clusters of potentially privacy-sensitive devices in Table~\ref{tbl:dev_cluster}. 
+
+The Activity, Health, and Fitness clusters may exhibit certain similarities. Within the Activity cluster, the devices and sensors are designed to monitor an individual's daily routines and habits. They can track activities such as sleep patterns, shower usage, time spent in bed, and physical activity. These activities can offer insights into an individual's overall lifestyle and behavioral patterns. Devices and sensors categorized under the Health cluster are directly related to an individual's physical health status. Medicine data includes information about medications or treatments, while parameters like body mass index and body weight serve as crucial health indicators. Monitoring these aspects is vital for evaluating and preserving an individual's health. Devices within the Fitness cluster are typically employed in fitness-related contexts. For instance, wristbands and watches are commonly used to monitor activity data, including metrics like step count, distance traveled, and other fitness parameters. Step sensors are instrumental in tracking movement and exercise, making them relevant to fitness monitoring. The Health cluster includes personal identifiers and sensitive medical conditions, making it the most sensitive among these three clusters. On the other hand, the Activity cluster involves insights into an individual's daily routines and habits, which are also more sensitive compared to the Fitness cluster. Hence, it is important to maintain a clear distinction between these three clusters due to the sensitivity and the unique nature of the data.
+
+
+
+
+\begin{table}[t]
+	\centering
+	\begin{scriptsize}
+		\begin{tabular}{p{2.35cm}|p{3.75cm}}
+			\hline %Motion Light
+			\textbf{Privacy Label} & \textbf{Device Clusters}  \\ \hline \hline
+            (A) Identification  & \textsf{Monitoring} \\ \hline
+            (B) Localization \& Tracking & \textsf{Activity,Appliance,Car,Door,Location,Lock,
+            Monitoring,Music,Presence} \\ \hline
+            (C1) Activity Profiling & \textsf{Activity,Appliance,Car,Monitoring,Music}  \\ \hline
+			(C2) Health Profiling & \textsf{Fitness,Health}  \\ \hline
+			(D) Lifecycle Transitions & \textsf{Health,Location,Monitoring}   \\ \hline
+		\end{tabular}
+	\end{scriptsize}
+    \captionsetup{font=footnotesize}
+	\caption{Privacy labels associated with different device clusters.}
+	\label{tbl:priv_label}
+     \vspace{-10mm}
+\end{table}
+
+
+\noindent {\bf Privacy Labels. } 
+IoT privacy can be defined as a threefold guarantee for awareness of privacy risks imposed by smart things and services, individual control over the collection and processing of personal information, and awareness and control of subsequent use and dissemination of personal information~\cite{ziegeldorf2014privacy}. Following this definition, Ziegeldorf et al. identified seven threat categories in the context of IoT. Four of them are relevant to home automation systems: (A) {\em identification} threat of associating an identifier of any kind from ID to camera data. (B) {\em localization and tracking} threat of determining a person's location, for example, from GPS, geolocation, or presence data. (C) {\em profiling} threat of correlating data and other profiles to infer individuals' interests. A broad spectrum of data can be used for profiling, therefore, we further classify it into (C1) {\em activity profiling} that uncovers physical activities, daily life, living habits, and routines, etc., and (C2) {\em health profiling} that reveals health conditions or treatment. And (D) {\em lifecycle transitions} threat that involves private information associated with changes in control during an item's lifecycle, such as photos left on a used camera or location data remaining on a used phone.
+
+With a small number of device clusters, we manually assign privacy labels to each cluster according to its privacy implications. A device cluster may receive one or multiple privacy labels. For instance, the \textit{Health} cluster deals with health and biometrics data and thus has a risk of exposing \textit{Lifecycle Transitions} and \textit{Health Profiling} data. We identified all device clusters with at least one privacy threat, as shown in Table~\ref{tbl:priv_label}, and explained the rationale of manual label assignment in Appendix~\ref{apdx:label}.
+
+%A single device cluster can be associated with multiple privacy labels. 
+
+% Here, we explain the rationale behind this label assignment.
+
+
+
+% \vspace{1mm} 
+% \noindent\textsf{\underline{Identification.}} Identification denotes the potential risk of exposing the real identities of individuals. For instance, a camera in the \textit{Monitoring} cluster can be used for security, monitoring, or photography. When cross-referenced with facial databases, the camera data poses a risk of face recognition. Similarly, access to audio clips or speech data of a person, such as \textit{audioCapture} and \textit{speechRecognition}, can be used to recognize an individual.
+
+% \vspace{1mm} 
+% \noindent\textsf{\underline{Localization and Tracking.}} When individuals are localized or tracked, the potential risks include stalking, harassment, and even physical harm. The \textit{geolocation} feature, with attributes like latitude, longitude, and speed, has the potential to leak precise location information. Besides, devices related to \textit{presence} can reveal information about home occupancy and user presence. %While the \textit{locationMode} capability denotes the current location mode status such as ``home'' or ``away'' that could disclose information about the presence of people.
+% For example, \textit{presenceSensor} and \textit{lock} have state attributes, which reveal information about the presence. Finally, the presence information can be inferred from activities, for instance, the act of turning on the lights, detecting movement within the house, taking a shower, or sleeping in bed highly likely indicates that the user is at home while driving a car signifies that the user is away from home. 
+
+% \vspace{1mm} 
+% \noindent\textsf{\underline{Activity and Health Profiling.}} Profiling data reveals the patterns and habits, which may potentially leak personal and private facets of an individual's life. Analyzing activity data can lead to insights into an individual's behaviors and preferences. Everyday actions such as showering or going to bed might uncover one's daily routine. Similarly, the status of car driving could shed light on driving habits, while surveillance cameras could broadcast a user's day-to-day activities. Devices associated with music could expose an individual's musical tastes, while fitness and health data could outline sensitive health conditions. Motion sensors can provide clues about a person's movements and activities such as walking and running. These insights may be used for targeted advertising, influencing decisions, or even predicting future actions.
+
+% \vspace{1mm} 
+% \noindent\textsf{\underline{Lifecycle Transitions.}} When ownership of smart devices changes, there is a potential risk of privacy-sensitive information associated with the device being leaked. For instance, health data such as Body mass index (BMI) and sleep patterns collected by medical devices could reveal the health condition of the previous user. Similarly, location data stored in devices related to location services might expose the address of the previous user. In addition, audio, video, and photos of the previous user could be unintentionally disclosed. Devices storing such data pose a risk of privacy violations due to the threat of lifecycle transition. As ownership shifts from one individual to another, the mishandling of data during this process can result in the compromise of sensitive information.
+
+
+
+% \vspace{1mm} 
+% \noindent\textsf{\underline{Personal.}} Personal data involves information that is inherently tied to an individual, including multimedia content like audio, video, and photos, along with health-related data such as biometric data and medical records. Health-related data are inherently personal. Similarly, audio, video, and photos include depictions of individuals and have the potential to reveal details about a person's identity, location, relationships, and activities.
+
+
+
+
+

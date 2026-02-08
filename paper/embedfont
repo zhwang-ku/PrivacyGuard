@@ -1,0 +1,20 @@
+#!/bin/bash
+
+EMBED=$(realpath "$0")
+LATEX=$(dirname "$EMBED")
+ORIGINAL=$LATEX/pic_orig
+PICTURE=$LATEX/pic
+
+PATHS=$(ls -d $ORIGINAL/*)
+
+for FILEPATH in $PATHS; do
+    NAME=$(basename $FILEPATH)
+    printf "%s\n" $NAME
+
+    if [[ "$NAME" == *pdf ]] then
+        gs -sDEVICE=pdfwrite -q -dBATCH -dNOPAUSE -dSAFER -dPDFX -dPDFSETTINGS=/prepress -sOutputFile=$PICTURE/$NAME -f $FILEPATH
+    else
+        cp $FILEPATH $PICTURE/$NAME
+    fi
+
+done

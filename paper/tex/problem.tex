@@ -1,0 +1,171 @@
+\section{Background and The Problem}
+\label{sec-problem}
+
+\subsection{Background of IoT Platforms}
+\label{sec-background}
+
+IoT platforms such as SmartThings, IFTTT, and OpenHAB use IoT apps to interact with IoT devices and execute actions, enabling users to establish event-based rules where automations are triggered by specific events or conditions defined by the user.
+
+\noindent {\bf Basic Concepts and Terminology.} IoT sensors collect inputs from the physical environment, while the actuators control physical objects based on the received commands. Based on their functionalities, we have simple sensors/actuators typically dedicated to a single usage, and multi-linking sensors/actuators, which can be linked to multiple devices. For instance, a humidity sensor is a simple sensor that measures only the humidity, and a button sensor is a multi-linking sensor controlling different devices. Meanwhile, an IoT device can be linked to multiple sensors/actuators, e.g., a smart lock with a built-in camera has a camera sensor, a lock sensor, and a lock actuator. In this work, we do not differentiate a simple sensor/actuator from its attached device, e.g., a humidity sensor and a humidity device are used interchangeably.
+
+A device's {\em state}, represented by one or multiple attributes, reflects its current status or action. In SmartApps, a device is associated with {\em capabilities}, each consisting of attributes and commands, defining how an app interacts with the device. We can modify a device's attributes using the commands, directly impacting the device state. For instance, a device with the \textit{lock} capability has a \textit{lock} attribute. Executing the \textit{unlock} command changes the device state to \textit{unlocked}. 
+
+\noindent {\bf IoT Platforms and Apps.} Many users deploy multiple IoT platforms simultaneously. We consider three popular platforms, SmartThings, IFTTT, and OpenHAB, to provide a comprehensive and practical analysis of privacy leakages in IoT environments. % We refer the readers to \cite{wang2019charting} for a detailed comparison of popular TCA platforms for IoT.
+They use different programming languages and trigger-condition-action paradigms to interact with IoT devices. To analyze cross-platform interactions, we convert and normalize IoT apps into a unified format, from which we derive potential cross-app interactions. This involves identifying the trigger-condition-action paradigms, the device accessed or controlled by each app, the device states, and the commands/methods that each app is permitted to perform.
+
+\begin{lstlisting}[caption={SmartApp snippet of \textit{elvis-has-left}.}, label={lst:smartapp}, escapechar=@, float=t, belowskip=-6mm]
+input "door", "capability.contactSensor", title: "door closed?"
+input "thermo", "capability.thermostat", title: "thermostat"
+input "mode", "enum", options: ["Auto", "Heat", "Cool"]
+def installed() { subscribe(door, "contact.closed", handler) }
+def handler(evt) { runIn(60, check) }
+def check() {
+    if (mode == "Auto") { thermo.auto() }
+    else if (mode == "Heat") { thermo.heat() }
+    else if (mode == "Cool") { thermo.cool() }
+}
+\end{lstlisting}
+
+\begin{lstlisting}[caption={IFTTT snippet of \textit{colorful-inside-temperature}.}, label={lst:ifttt},language=json, escapechar=@, float=t, belowskip=-5mm]
+{ 'id': '/triggers/tado_heating.temperature_above_threshold', 
+ 'name': 'Temperature rises above threshold', 
+ 'description': 'Fires when temperature rises above a value', 
+ 'service_slug': 'tado_heating'', 
+ 'service_name': 'tado Heating' }, 
+{ 'id': '/actions/if_notifications.send_notification', 
+ 'name': 'Send a notification from the IFTTT app', 
+ 'description': 'Send a notification to your devices', 
+ 'service_slug': 'if_notifications', 
+ 'service_name': 'Notifications' }
+\end{lstlisting}
+
+\begin{lstlisting}[caption={OpenHAB snippet of \textit{Turn-light-on-if-presence}.}, label={lst:openhab}, float=t,  belowskip=-6mm]
+Switch presence "home presence" <presence>
+Switch light "room light" <light>
+rule "when arrive home turn on the light"
+when Item presence changed
+then
+    if(presence.state == OFF) { sendNotification("email", "msg") } 
+    else if(presence1.state == ON) { light.sendCommand(ON) }
+end
+\end{lstlisting}
+
+
+SmartApps are written in Groovy\footnote{The SmartThings platform has an ongoing transition from Groovy to Node.js. As the main logic of Groovy and Node.js SmartApps is very similar, the rule extraction and app analysis methods used in this work can be easily extended to Node.js SmartApps.}. It utilizes the subscription or scheduling functions to subscribe to events. The {\em trigger} can be a device event or a pre-defined event (e.g., timer, mode, or app touch), which activates a handler function to execute an {\em action} when the {\em condition} specified in the handler function is satisfied. %SmartApps use {\em capabilities} that involve commands, attributes, and values. Commands are used to control or actuate a device, while attributes with their values represent the device's states.
+Listing \ref{lst:smartapp} shows an example app called {\em elvis-has-left}, which involves the \textit{door} and \textit{thermostat} devices. It subscribes to the door's \textit{close} event, which acts as the trigger, and controls the thermostat. IFTTT applets and OpenHAB rules follow a simple ``if-this-then-that'' structure. For example, the applet in Listing \ref{lst:ifttt} contains a trigger event ``tado\_heating.temperature\_above\_threshold'' and an action ``if\_notifications.send\_notification''. While IFTTT uses a plain JSON format and explicitly defines the trigger and action endpoints, OpenHAB adopts a Java-compatible domain-specific language, where the triggers are defined as statements in the {\em when} block, and the conditions and actions are located in the {\em then} script block. For example, in Listing \ref{lst:openhab}, the trigger is the presence event and the actions are determined by its state. Besides, OpenHAB defines {\em things}, {\em items}, and {\em channels} to represent physical entities (e.g., devices, web services) as well as their properties. 
+
+
+We also use text information in IoT apps, such as app descriptions, prompts, and code annotations, to derive their functionalities and identify the associated devices. For example, a SmartApp has a definition and preferences block to inform users about its purpose and associated devices, while IFTTT applets and OpenHAB apps use app names and descriptions to outline their functionalities. 
+
+
+
+% SmartThings, IFTTT, and OpenHAB are popular IoT platforms. %Example apps of three platforms are shown in Listings \ref{lst:smartapp}, \ref{lst:ifttt}, and \ref{lst:openhab}, respectively. 
+% They use different programming languages and trigger-condition-action paradigms to interact with IoT devices. In particular, SmartApps (e.g., the {\em elvis-has-left} app in Listing \ref{lst:smartapp}) are written in Groovy and utilize the subscription or scheduling functions to subscribe to events. Both IFTTT applets (e.g., Listing \ref{lst:ifttt}) and 
+% OpenHAB rules (e.g., Listing \ref{lst:openhab}) follow an if-this-then-that structure, but the former uses the plain JSON format and the latter adopts a Java-compatible domain-specific language.
+
+% To derive potential cross-app interactions, we need to identify the device accessed or controlled by each app, the device state, and the commands/methods that each app is permitted to perform.
+
+% Each platform has its own architecture and permission mechanisms. We need to convert and normalize these rule representations into a unified format. For example, SmartApps use {\em capabilities}, which consist of commands and attributes, where a command is used to control or actuate a device, and attributes denote the device states. IFTTT provides trigger and action endpoints, along with descriptions and service types to indicate the associated devices and their corresponding states. OpenHAB defines {\em things}, {\em items}, and {\em channels} to represent physical entities (e.g., devices, web services) as well as their properties. Many users deploy multiple IoT platforms simultaneously, analyzing privacy leakage across platforms reflects real-world usage more accurately. By including multiple platforms, we cover a wider range of IoT apps and interactions, allowing us to provide a comprehensive and realistic analysis of privacy leakages in IoT environments.
+
+% [Change this paragraph] These IoT apps implement permission-based mechanisms. For example, SmartApps use {\em capabilities}, which consist of commands and attributes, where a command is used to control or actuate a device, and attributes denote the device states. IFTTT provides trigger and action endpoints, along with descriptions and service types to indicate the associated devices and their corresponding states. OpenHAB defines {\em things}, {\em items}, and {\em channels} to represent physical entities (e.g., devices, web services) as well as their properties.
+
+% Besides, we can utilize the text information contained in IoT apps, such as the app descriptions, prompts, and code annotations, to derive their functionalities and identity the associated IoT devices. For example, SmartApps feature a definition and preferences block to inform users about the app's purpose and associated devices. Similarly, IFTTT applets and OpenHAB rules use the apps' names and descriptions to outline their functionalities. 
+
+
+%\vspace{1mm}
+% \noindent {\bf Trigger-condition-action (TCA) Paradigm.} IoT platforms support the TCA paradigm, which enables automation through trigger-condition-action rules. We refer the readers to \cite{wang2019charting} for a detailed comparison of popular TCA platforms for IoT. In SmartApps, a change in an attribute's value indicates a device state change, i.e., an {\em event}. SmartThings' event subsystem allows SmartApps to subscribe to device events or pre-defined events (e.g., timer, mode, or app touch). When triggered, an event activates a handler function to execute a command if the {\em condition} specified in the handler function is satisfied. This event is the {\em trigger} and the command is the {\em action}. IFTTT applet strictly follows the ``if {\em trigger}, then {\em action}'' logic, while an OpenHAB rule takes the form of ``when {\em trigger}, if {\em condition}, then {\em action}''. An IoT app can contain multiple TCA rules, which may share the same trigger, condition, or action.
+
+%\vspace{1mm}
+\noindent {\bf Cross-Rule Chain.} Trigger-action rules can be chained together~\cite{surbatovich2017some,hsu2019safechain,wang2019charting,alhanahnah2020scalable}. For example, IFTTT applets can be directly linked if (1) one rule's action matches the trigger of another, called {\em explicitly chaining}~\cite{wang2019charting}; or (2) one rule's action and the other rule's trigger are connected to the same physical medium (e.g., temperature), known as {\em implicitly chaining}. A chain may have two or more TCA rules.
+
+%\vspace{1mm}
+\noindent {\bf Taint Sinks.} IoT apps define specific method calls to transmit data externally, known as {\em taint sinks}. Popular sinks include messaging call interfaces for notifications within the mobile app or SMS messages to recipients, internet services API for HTTP requests between the app and external servers, and online network API for emails and social media updates that expand the app's data reach to online networks. For instance, email.send\_me\_email in IFTTT, sendSms() in Smartthings, and sendNotification() in OpenHAB.\oldc
+
+
+
+% \begin{table}[t]
+% 	\caption{Example apps: functionalities, triggers and actions.}
+% 	\centering
+% 	\begin{scriptsize}
+% 		\begin{tabular}{p{0.25cm}|p{1.71cm}|p{2.5cm}|p{0.7cm}|p{0.7cm}}
+% 			\hline
+% 			{\bf ID} & {\bf App Name} & {\bf App Description} & {\bf Trigger} & {\bf Action} \\ \hline
+% 			\hline
+%             $\mathbf{A}_1$ & {\bf presence-sensor} & monitor the presence sensors and makes changes on thermostat & presence & thermostat   \\ \hline
+%             $\mathbf{A}_2$ & {\bf turn-off-phillips-hue-lights-when-nest-thermostat-is-set-to-away} & turn off phillips hue lights when nest thermostat is set to away & thermostat & light \\ \hline
+%             $\mathbf{A}_3$ & {\bf change-mode-when-it-is-dark} & When the lux level falls below 10, sends push notifications and changes the mode. & illuminance  & send Push \\ \hline
+% 			% $\mathbf{A}_1$ & {\bf turn-on-only-if-i-arrive-after-sunset} & Turn the light on when the user arrives home and off when he leaves. & presence & switch (light)   \\ \hline
+%             % $\mathbf{A}_2$ & {\bf mode-change-based-on-switch} & The mode changes based on the state of a switch.  & switch & change mode   \\ \hline
+% 			% $\mathbf{A}_3$ & {\bf big-switch-for-hello-home-phrases} & Run different hello home phrases when the light turns on or off and send a notification event. & switch (light) & send Notification \\ \hline
+%             % $\mathbf{A}_4$ & {\bf change-mode-when-it-is-dark} & When the lux level falls below 10, sends push notifications and changes the mode. & illum-inance  & send Push \\ \hline
+%             % $\mathbf{A}_5$ & {\bf elvis-has-left} & Set thermostats after door is closed and no motion is detected for a period of time. & contact &  ther-mostat  \\  \hline
+% 			% $\mathbf{A}_6$ & {\bf thermostat-window-check} & If your heating or cooling system on, gives you notice if any windows or doors left open. & contact & send Push   \\  \hline
+% 		\end{tabular}
+% 	\end{scriptsize}
+% 	\label{tbl:cross-app}
+% \end{table}
+
+
+
+% \begin{figure}[t]
+% 	\centering
+% 	% \begin{tabular}{c}
+% 	\includegraphics[width=0.47\textwidth]{pic/motivation.pdf}
+% 	% \end{tabular}{c}
+% 	\caption{An Example of Privacy Inference Threat in App Chain}
+% 	\label{fig:motivation}
+% \end{figure}
+
+%The first app $app_1$, named \textit{turn on only if i arrive after sunset}, controls the light by turning it on when the user arrives home and off when they leave. The second app $app_2$, called \textit{change mode when it is dark}, sends push notifications and changes the mode when the light intensity level falls below 10. These two apps can interact by sharing the same physical channel, luminance. In this scenario, an attacker can infer the user's presence status by monitoring their notifications. For example, if the user receives a notification while away from home, it suggests that the room is dark (lux below 10) and the user is not present. This leakage of presence status can compromise the user's privacy.
+
+%Additionally, we consider three more apps: $app_{b1}$ (\textit{dry-the-wetspot}), $app_{b2}$ (\textit{segment-event-logger}), and $app_{b3}$ (\textit{startCoffee}). The first app uses a pump linked to the capability switch to dry a wet spot after using the faucet. The second app logs events to a web service, while the third app sends a push notification when the coffee is ready or asks for water to be added. The coffee maker is connected to the capability switch. In this case, $app_{b1}$ and $app_{b2}$ are connected as a chain through a virtual switch. An attacker can infer the activities of the faucet and coffee maker by monitoring the web service and push notifications. When considering the activities of the faucet and coffee maker individually, certain events like a leaking faucet or a coffee brewing at a scheduled time may not necessarily reveal the user's behavior or habits with certainty. However, when these activities are combined within a short period, it can indeed increase the possibility of inferring the user's actions and habits. For instance, if both activities occur in quick succession, it is highly likely that the user first used the faucet to add water to the coffee maker and then brewed coffee. This sequence of events can be used to track the user and record their living habits, resulting in the leakage of privacy-sensitive information.
+
+
+
+
+% \begin{lstlisting}[caption={SmartApp snippet of \textit{elvis-has-left}}, label={lst:smartapp}, escapechar=@]
+% input "presence1", "capability.presenceSensor", "arrive and leave"
+% input "switch1", "capability.switch", "turn on/off a light"
+% def installed() { subscribe(presence1, "presence", handler) }
+% def handler(evt) {
+%     def value = presence1.find{it.currentPresence == "present"}
+%     if(value && (now > sunTime.sunset)) { switch1.on() }
+%     else if(value && (now < sunTime.sunset)) { }
+%     else { switch1.off() }
+% }
+% \end{lstlisting}
+
+% \begin{lstlisting}[caption={SmartApp snippet of \textit{change-mode-when-it-is-dark}}, label={lst:smartapp2}, escapechar=@]
+% input "sensors", "capability.illuminanceMeasurement", "all dark"
+% def installed() { subscribe(sensors, "illuminance", lxChange) }
+% def lxChange(evt) {
+%     if (allDark()) {
+%         def message = "got dark, changed mode"
+%         sendPush(message)
+%     }
+% }
+% \end{lstlisting}
+
+\subsection{The Problem and Our Motivation} 
+\label{sec-motivation}
+When multiple apps are installed in an IoT environment, their interactions may result in cross-app chains with potential privacy leakage. Take apps in Listings~\ref{lst:smartapp} and ~\ref{lst:ifttt} as example, which are real-world apps in the SmartAppZoo~\cite{wang2023smartappzoo} and an IFTTT applet~\cite{yu2021analysis} datasets. Listing~\ref{lst:smartapp} is to set the thermostat once the door is closed for a certain time and Listing~\ref{lst:ifttt} will send a push notification when the temperature is above a threshold. Sharing the temperature channel, two apps form a cross-app chain so that Listing~\ref{lst:smartapp} can activate the trigger of Listing~\ref{lst:ifttt}. If both apps are malicious and installed by the victim user, the notification will be sent to the attacker, allowing him to infer the status of the door.
+
+However, existing detection approaches often fail to detect such leakage through cross-app interactions with taint sinks. First, they can bypass static and dynamic detection approaches such as SAINT~\cite{celik2018sensitive} and IoTWatch~\cite{babun2021real} since there is no taint sink in Listing~\ref{lst:smartapp} nor taint source in Listing~\ref{lst:ifttt}. Besides, according to information-flow-based approaches~\cite{surbatovich2017some,cobb2020risky}, both devices (\textit{door} and \textit{thermostat}) are associated with a {\em restricted physical} label, while the \textit{notification} has a {\em private} label. Therefore, the interactions between two apps involve information flows without any violations, i.e., from {\em restricted physical} to {\em restricted physical} and from {\em restricted physical} to {\em private}. \oldc Finally, some detection approaches such as SafeChain~\cite{hsu2019safechain} consider only privacy leakages due to publicly observable data (e.g., lights on/off) but not through the taint sinks (e.g., notifications). Therefore, they cannot identify the cross-app leakage if the taint sink
+is in the last app on the cross-app chain. This new privacy threat due to IoT app interactions calls for a systematic study on potential privacy leakage risks.
+
+%In an app chain starting from $AP_1$ to $AP_n$, $AP_1$ acts as the entry app, $AP_n$ serves as the exit app, and the remaining apps function as bridge apps. If the exit app $AP_n$ contains a taint sink, all triggers and conditions within $AP_1$ to $AP_n$ have the potential to leak sensitive information. An attacker can carefully create an entry, bridge, or exit app to establish an app chain, linking different apps or app chains and creating a leakage path.
+
+
+To tackle this problem, we face three design challenges: {\bf \emph{(1)}} {\em How to describe privacy considerations and identify device-specific sensitive data precisely?} SAINT~\cite{celik2018sensitive} considers all device states and state variables sensitive, while \cite{surbatovich2017some} and \cite{hsu2019safechain} rely on a privacy policy to assign privacy labels \textit{private}, \textit{public} and \textit{other} to device attributes. Both schemes are too coarse-grained to provide a precise privacy categorization. {\bf \emph{(2)}} {\em How to discover cross-app chains based on device usage and identify sensitive data exposure?} Existing privacy leakage approaches~\cite{surbatovich2017some,hsu2019safechain,cobb2020risky} focus solely on analyzing IFTTT applets, neglecting the examination of multiple IoT platforms. Additionally, they failed to account for device context and usage, where the same capability may control devices at varying sensitivity levels. Finally, {\bf \emph{(3)}} {\em How to draw privacy inference?} This requires the calculation of the inference probability to accurately measure the likelihood of leakage, as well as the utilization of chain combinations to draw precise inferences regarding user privacy.
+
+%\vspace{1mm}\noindent {\bf Challenges of \pname{}.} \pname{} aims to provide users with a privacy report regarding potential privacy leakage in a collection of SmartApps. However, to achieve this goal, \pname{} needs to overcome several challenges. Firstly, it needs to define cross-chain privacy leakage, which involves inferring privacy information from a chain of interconnected apps. Secondly, it needs to categorize devices or sensors into meaningful categories based on descriptions from SmartThings' official documents and their usage in SmartApps. Thirdly, it must collect necessary information from the SmartApp and construct cross-app chains for privacy analysis. Additionally, \pname{} also needs to utilize NLP models to infer the devices associated with the SmartApp. By addressing these challenges, \pname{} aims to provide users with comprehensive insights into potential privacy risks associated with cross-app chains.
+
+
+
+\subsection{Threat Model}
+We consider an IoT environment with multiple IoT apps installed, including both benign and malicious apps. The latter has seemingly benign triggers and sinks chosen by an attacker. They could form cross-app chains among themselves or with other benign apps to infer users' private data and send it to unauthorized recipients. 
+
+We assume that the victim user would install at least one malicious app. First, by not acting as a data sink itself or not requesting access to any private data, the malicious apps appear benign under existing privacy checks. Non-technology-savvy users may accidentally install and misconfigure malicious apps. Besides, to attract downloads, the adversary could develop malicious, general-purpose apps that control multiple devices or squatting apps that mimic popular devices. Additionally, the adversary is assumed to know the installed apps to construct cross-app chains. This knowledge could be obtained if multiple malicious apps are installed by the same victim or from multiple vulnerable devices manipulated by the attacker~\cite{ding2018safety,celik2019iotguard,chi2020cross,ding2021iotsafe,hsu2019safechain}. Moreover, a strong adversary could infer smart home configurations by intercepting and analyzing encrypted network traffic. %Through techniques such as network traffic fingerprinting and metadata such as frequencies, MAC addresses, and packet lengths, IoT devices can be identified \cite{yu2020you,miettinen2017iot,shahid2018iot,yang2019towards}. Additionally, 
+The interaction of trigger or action events between IoT apps and devices can be inferred from traffic behavior (e.g., packet flow, heartbeat) \cite{zhang2018homonit,acar2020peek,gu2020iotgaze,trimananda2020packet,oconnor2019homesnitch}. By analyzing identified IoT devices and sequences of events, we could deduce the IoT apps used in the smart home environment~\cite{zhang2018homonit,luo2020context,gu2020iotspy}. Finally, we assume the attackers cannot circumvent the security measures of IoT platforms, exploit side channels, or observe information through the sinks, similar to previous studies~\cite{celik2018sensitive,babun2021real,chi2022delay,chi2023detecting,hsu2019safechain}.%operate under a similar threat model.
+\oldc
+

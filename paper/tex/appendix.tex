@@ -1,0 +1,231 @@
+\appendix
+\section{Privacy Label Assignment}
+\label{apdx:label}
+Here, we explain the rationale behind the privacy label assignment.
+
+\vspace{1mm} 
+\noindent\textsf{\underline{Identification.}} Identification denotes the potential risk of exposing the real identities of individuals. For instance, a camera in the \textit{Monitoring} cluster can be used for security, monitoring, or photography. When cross-referenced with facial databases, the camera data poses a risk of face recognition. Similarly, access to audio clips or speech data of a person, such as \textit{audioCapture} and \textit{speechRecognition}, can be used to recognize an individual.
+
+\vspace{1mm} 
+\noindent\textsf{\underline{Localization and Tracking.}} When individuals are localized or tracked, the potential risks include stalking, harassment, and even physical harm. The \textit{geolocation} feature, with attributes like latitude, longitude, and speed, has the potential to leak precise location information. Additionally, devices associated with \textit{presence} can reveal information about home occupancy and user presence. Presence information can also be inferred from certain activities, for example, turning on the lights, taking a shower, or sleeping in bed strongly suggests that the user is at home, while driving a car indicates the user is away from home.
+
+\vspace{1mm} 
+\noindent\textsf{\underline{Activity and Health Profiling.}} Profiling data reveals the patterns and habits, which may potentially leak personal and private aspects of an individual's life. Analyzing activity data can lead to insights into an individual's behaviors and preferences. Everyday actions such as showering or going to bed might uncover one's daily routine. Similarly, the status of a car while driving could reveal a driver’s habits, while cameras could broadcast a user's day-to-day activities. Devices associated with music could expose an individual's musical tastes, while fitness and health data could outline sensitive health conditions. These insights may be used for targeted advertising, influencing decisions, or even predicting future actions.
+
+\vspace{1mm} 
+\noindent\textsf{\underline{Lifecycle Transitions.}} When ownership of smart devices changes, there is a potential risk of privacy-sensitive information associated with the device being leaked. For instance, health data such as Body mass index (BMI) and sleep patterns collected by medical devices could reveal the health condition of the previous user. Similarly, location data stored in devices related to location services might expose the address of the previous user. In addition, audio, video, and photos of the previous user could be unintentionally disclosed. Devices storing such data pose a risk of privacy violations due to the threat of lifecycle transition. As ownership shifts from one individual to another, the mishandling of data during this process can result in the compromise of sensitive information.
+
+\section{Chain Generation Algorithm}
+\label{apdx:chain}
+The algorithm starts by choosing a sink rule and then constructs all possible chains that reach their maximum length, ending at this sink rule. It uses two stacks to keep track of the current rule and the chains being formed, and maintains a set of visited rules to avoid cycles. The process involves identifying adjacent rules that can either \textit{activate} or \textit{enable} the current rule, and continues until no more adjacent rules are available. This approach effectively builds chains that achieve the maximum length.
+
+ \begin{algorithm}[h]
+% \begin{scriptsize}
+    % \captionsetup{font=footnotesize}
+	\caption{Cross-App Chain Generation}
+	\label{alg:app_interaction_discovery}
+
+	\SetKwInput{KwInput}{Input}                % Set the Input
+	\SetKwInput{KwOutput}{Output}              % set the Output
+	% \DontPrintSemicolon
+	\KwInput{a sink rule: $sink$}
+	\KwOutput{list of chains: $chains$}
+
+	% Set Function Names
+	\SetKwFunction{FChild}{getCrossAppChainsFromSink}
+
+	% Write Function with word Function
+	\SetKwProg{Fn}{Function}{:}{}
+	\Fn{\FChild{$sink$}}
+	{
+		$chains, visited \gets \emptyset, \emptyset$
+
+        $nodes, paths  \gets stack(), stack()$
+  
+        $nodes.push(sink)$
+
+        $paths.push([sink])$
+
+        
+        \While{not nodes.empty()} 
+        {   
+            $node = nodes.pop()$
+            
+            $path = paths.pop()$
+
+            \If{$node \in visited $}
+            {
+                $continue$
+            }
+            $visited \mathrel{{+}{=}} node$
+            
+            $adjacents \gets getAdjacentRules(node)$
+
+            \If{$adjacents.empty()$}
+    		{
+                $chains \mathrel{{+}{=}} path$
+
+                $continue$
+    		} 
+    
+            \ForEach{$rule \in adjacents $}
+            {
+                $nodes.push(rule)$
+
+                
+                $paths.push(path + rule)$
+
+            }
+        }
+ 
+		\Return{$chains$}
+	}
+% \end{scriptsize}
+\end{algorithm}
+
+
+% \section{Examples}
+% Table~\ref{tbl:case_study2} presents examples of four different types of connections. The information leakage occurs solely through the trigger of the first app in ${CH}_1$; the trigger of the first app and the condition of the second app collectively contribute to the privacy leakage in ${CH}_2$; ${CH}_3$ is chained by \textit{enable} relation,  the triggers of both apps are capable of leaking privacy information; ${CH}_4$ is established through a physical channel, the trigger of the first app can potentially leak private information.
+
+% \begin{table}[t]
+% 	\caption{Cases of chains with length 2.}
+% 	\centering
+% 	\begin{scriptsize}
+% 		% \begin{tabular}{l|l|l|l|l|l|l|l}
+% 		\begin{tabular}{p{0.5cm}|p{0.4cm}|p{3.4cm}|p{1.3cm}|p{1.35cm}|p{1.35cm}|p{1.7cm}|p{1cm}}
+% 			\hline
+% 			\textbf{ID} & \textbf{Seq}   & \textbf{App Names} & \textbf{$t_A$} & \textbf{$c_A$} & \textbf{$a_A$} & \textbf{Connection} & \textbf{Leakage} \\ \hline \hline
+
+% 			${CH}_1$    & \makecell[l]{1                                                                                                                  \\2}&\makecell[l]{turn on only if i arrive after sunset\\big switch for hello home phrases}   & \makecell[l]{presence\\switch(light)} & & \makecell[l]{switch(light)\\send message}      & activate,match & \makecell[l]{${\mathbb{C}_{t_1}}$ \\ }  \\    \hline
+
+% 			${CH}_2$    & \makecell[l]{1                                                                                                                  \\2}&\makecell[l]{turn on only if i arrive after sunset\\change mode when it is dark}   & \makecell[l]{presence\\illuminance} &\makecell[l]{\\location} & \makecell[l]{switch(light)\\send message}      & activate,influence & \makecell[l]{${\mathbb{C}_{t_1}}, {\mathbb{C}_{c_2}}$ \\ }  \\    \hline
+
+% 			${CH}_3$    & \makecell[l]{1                                                                                                                  \\2}&\makecell[l]{elvis has left\\thermostat window check}   & \makecell[l]{contact\\contact} & \makecell[l]{\\thermostat} & \makecell[l]{thermostat\\send message}      & enable,match & \makecell[l]{${\mathbb{C}_{t_1}}, {\mathbb{C}_{t_2}}$ \\ }  \\    \hline
+
+% 			${CH}_4$    & \makecell[l]{1                                                                                                                  \\2\\\ }&\makecell[l]{lights off when closed\\notify me when motion stops \\for more than 2 minutes}   & \makecell[l]{contact\\motion\\\ } & \makecell[l]{\\illuminance\\Measurement} & \makecell[l]{switch(light)\\send message\\\ }      & enable,influence & \makecell[l]{${\mathbb{C}_{t_1}}$ \\ }  \\    \hline
+
+% 		\end{tabular}
+% 	\end{scriptsize}
+% 	\label{tbl:case_study2}
+% \end{table}
+
+
+
+% \section{Algorithms}
+% \label{app-algorithms}
+
+% Algorithm~\ref{alg:method_call_path} describes the steps to obtain the method call path and collect the conditions. 
+
+% \begin{algorithm}[h]
+% 	\caption{Get method call path and collect the conditions}
+% 	\label{alg:method_call_path}
+% 	\SetKwInput{KwInput}{Input}                % Set the Input
+% 	\SetKwInput{KwOutput}{Output}              % set the Output
+% 	% \DontPrintSemicolon
+% 	\KwInput{method call node: $cnode$}
+% 	\KwOutput{method nodes: $mnode$, list of conditions: $conds$}
+% 	% \qquad \qquad \ list of conditions: $conds$}
+
+% 	% Set Function Names
+% 	\SetKwFunction{FChild}{getMethodCallPath}
+
+% 	% Write Function with word ``Function''
+% 	\SetKwProg{Fn}{Function}{:}{}
+% 	\Fn{\FChild{$cnode$}}{
+% 		$conds \gets [\ ]$
+
+% 		$mnode \gets cnode$
+
+% 		\While{$not\ isMethodNode(mnode)$}
+% 		{
+% 			\If{$isConditionalNode(mnode)$}
+% 			{
+% 				\ForEach{$vnode \in getVariableNodes(mnode) $}{
+% 					$conds \mathrel{{+}{=}} getAssociatedInputs(vnode)$
+% 				}
+% 			}
+
+% 			$mnode \gets getParentNode(mnode)$
+% 		}
+% 		\Return{$mnode, conds$}
+% 	}
+
+% \end{algorithm}
+
+% Algorithm~\ref{alg:associated_input} outlines the steps for reducing a variable node to its associated input with a capability or location. 
+
+% \begin{algorithm}[h]
+% 	\caption{Associate condition variables with device and capabilities}
+% 	\label{alg:associated_input}
+% 	\SetKwInput{KwInput}{Input}                % Set the Input
+% 	\SetKwInput{KwOutput}{Output}              % set the Output
+% 	% \DontPrintSemicolon
+% 	\KwInput{current variable node: $vnode$}
+% 	\KwOutput{associated input with capability or location: $devin$}
+% 	% Set Function Names
+% 	\SetKwFunction{FChild}{getAssociatedInputs}
+% 	% Write Function with word ``Function''
+% 	\SetKwProg{Fn}{Function}{:}{}
+% 	\Fn{\FChild{$vnode$}}{
+% 		\If{$vnode == null$}{
+% 			\Return{$null$}
+% 		}
+% 		\If{$vnode \in getInputsWithCapability()$}{
+% 			\Return{$vnode$}
+% 		}
+% 		\If{$vnode \in getParameters()$}{
+% 			$pnode \gets getPreviousVariable(vnode)$
+% 			\Return{$getAssociatedInputs(pnode)$}
+% 		}
+% 		$snode \gets getUniquePreviousSiblingNode(vnode)$
+% 		\Return{$getAssociatedInputs(snode)$}
+% 	}
+% \end{algorithm}
+
+% Algorithm \ref{alg:app_interaction_discovery} shows a step-by-step procedure for constructing app chains from the TCA rules. 
+% %The process involves working with a list of actuator rules and a list of sink rules and aims to identify chains consisting of actuator rules and sink rules of a specified length. Given a desired length, if the length is 1, the chains are reduced to sink rules. For each rule in the list of actuator rules, obtain the app associated with that rule. Iterate through each chain in the list of chains of length-1, and extract all the apps involved in the current chain, retrieve the first rule linked to the chain. Check if the app of the actuator rule is not already present in the app list of the chain. Additionally, verify if the actuator rule can trigger or enable the first rule of the chain. If the above conditions are satisfied, construct a new chain by connecting the actuator rule with the current chain. Recursively repeat steps until the desired length is reached.
+
+% \begin{algorithm}[h]
+% 	\caption{cross app chain extraction}
+% 	\label{alg:app_interaction_discovery}
+
+% 	\SetKwInput{KwInput}{Input}                % Set the Input
+% 	\SetKwInput{KwOutput}{Output}              % set the Output
+% 	% \DontPrintSemicolon
+% 	\KwInput{list of actuator rules: $acts$, list of sink rules: $sinks$, length: $len$}
+% 	\KwOutput{list of chains: $chains$}
+
+% 	% Set Function Names
+% 	\SetKwFunction{FChild}{getAppInteraction}
+
+% 	% Write Function with word ``Function''
+% 	\SetKwProg{Fn}{Function}{:}{}
+% 	\Fn{\FChild{$acts,\ sinks,\ len$}}
+% 	{
+% 		$chains \gets [\ ]$
+
+% 		\If{$len == 1$}
+% 		{
+% 			$chains \gets sinks$
+% 		}
+% 		\ElseIf{$len>1$}
+% 		{
+% 			$subchains \gets getAppInteraction(acts,\ sinks,\ len-1)$
+
+% 			\ForEach{$arule \in acts $}
+% 			{
+% 				\ForEach{$chain \in subchains $}
+% 				{
+% 					$first \gets getFirstRule(chain)$
+
+% 					\If{ (not $isInChain(arule, chain))$ and \\$(isTrigger(arule,\ first)$ or $isEnable(arue,\ first))$ }
+% 					{
+% 						$chains \mathrel{{+}{=}} createChain(arule, chain) $
+% 					}
+% 				}
+% 			}
+% 		}
+% 		\Return{$chains$}
+% 	}
+
+% \end{algorithm}

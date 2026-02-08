@@ -1,0 +1,162 @@
+\section{Evaluations and Analysis}
+\label{sec-evaluation}
+We implemented \pname{} in both Groovy and Python, and evaluated its performance through experiments and case studies. We ran \pname{} on a desktop computer with a 3.60GHz 12-core Intel I7-12700K processor and 16GB of RAM. To test with real-world data, we built a comprehensive dataset, excluding apps that did not include identifiable IoT devices, subscriptions, or that were malicious apps created for testing purposes \cite{babun2021real}. The resulting dataset included 6,975 apps: 2,101 SmartApps from the SmartAppZoo dataset \cite{wang2023smartappzoo}, 2,788 IFTTT applets \cite{yu2021analysis}, and 2,086 OpenHAB rules sourced from third-party apps on GitHub. Among these, 105 were classified as \textit{fat} apps (those connecting to 10 or more devices). During our static analysis, we identified 17 typos and 6 previously unrecognized capabilities in the SmartApps, which we manually corrected and added to our dataset.
+
+\subsection{Correctness of \pname{}}
+\label{sec-eval-dev}
+
+\noindent {\bf Device Profile Inference.} 
+We evaluated \pname{}'s capability to accurately identify device profiles (i.e., device types and states). First, we manually analyzed the text data and source code of 184 SmartThings official apps and 100 OpenHAB rules to obtain the ground truth about device types and states. We adopted the results from Safechain~\cite{hsu2019safechain} for IFTTT applets and selected 935 IFTTT applets associated with these devices. Next, we compared the ground truth with the results from the automated analysis to evaluate \pname{}'s performance in device profile inference. Table~\ref{tbl:dev_infer} shows the accuracy on each platform.
+
+We also manually reviewed several incorrect cases. For example, we cannot infer \textit{activate scene} as a LIFX light due to the lack of contextually relevant terms to associate it with \textit{light}. Similarly, \pname{} associated the app \textit{it moved} to a \textit{motion} device based on its description \textit{when movement is detected}, although it is associated with an \textit{acceleration} device. 
+
+
+\noindent {\bf Rule and Chain Extraction.} We randomly selected 300 TCA rules from 184 official SmartApps and 200 TCA rules from randomly chosen IFTTT applets and OpenHAB rules. The results showed that \pname{} accurately extracted these TCA rules. Next, we randomly chose 100 IoT apps to construct cross-app chains and manually verified the chains identified by \pname{}. We confirmed that all of these chains were correct.
+
+
+\subsection{Cross-App Chains and their Patterns}
+\label{sec-eval-stat}
+
+\noindent {\bf Two-App Chains.} Using a dataset of 6,870 IoT apps (excluding 105 \textit{fat} apps), we extracted TCA rules from the apps and constructed chains involving two apps each. We explored how likely a cross-app chain could be formed. A total of 7,458,979 two-app chains were identified. The \textit{fat} apps were excluded because they would create a huge number of connections with other apps, potentially introducing bias. Among these chains, 15.40\% involve sink apps, and 7.67\% has the potential to leak at least one type of privacy data.
+
+We also observed interesting interaction patterns that may assist attack design. For example, among all the two-app chains, 95.43\% and 4.57\% are formed through the \textit{activate} and \textit{enable} relations, respectively. Additionally, 38.19\% are established through the \textit{influence} relation via shared physical channels, with the most popular physical channel being \textit{thermostat-temperature} and \textit{light-illuminance}. 
+The chains created with the \textit{match} relation frequently involve device pairs \textit{light-light} and \textit{switch-switch}.
+
+%Attackers can exploit these typical to devise more effective attacks, targeting high-risk interactions to leak privacy information. Users may choose to avoid or limit the use of the most common device pairs to enhance security or implement preventive measures.
+
+
+\noindent {\bf Multiple-App Chains.} We simulated real-world usage scenarios of IoT apps to evaluate the likelihood of forming multiple-app chains. Specifically, we randomly selected 5 to 30 apps from two datasets: one without and one with the \textit{fat} apps, and constructed all possible cross-app chains. Each experiment was repeated 5,000 times, and calculated the average values for the metrics used.
+
+%To simulate realistic scenarios where multiple IoT apps are installed in a smart home environment and to learn about interaction patterns and privacy risks in different groups of apps, we conducted a series of multiple-app experiments. We created groups containing 5 to 30 randomly selected IoT apps, considering two scenarios for each group: one with a \textit{fat} app and one without. 
+
+\noindent \textsf{\underline{Average Number and Length of Chains.}} In the multiple-app experiments, we considered all possible chains with varying lengths. As shown in Figure~\ref{fig:len_cnt}, the average number of chains increases linearly with the number of installed apps. Similarly, both the average and maximum lengths of the chains show a linear trend. With a small number of installed apps (e.g., 5), it is less likely to form a cross-app or even two-app chain. When the number of apps increases (e.g., 25), on average one two-app or three-app chain could exist. If we include one \textit{fat} app, the change to form the cross-app chain increases significantly. This means installing many apps or a \textit{fat} app would increase the cross-app privacy risk. 
+%Because longer chains potentially involve more privacy-related devices and multiple cross-app chains can increase the inference probability through multi-sink inference, we evaluated the privacy risk by calculating the average count and length of all chains with a minimum length of 2 in each group of apps. 
+
+%Involvement of a \textit{fat} app or a larger number of apps results in longer and more cross-app chains, potentially involving more privacy-sensitive devices and data. This creates additional opportunities for attackers to exploit vulnerabilities and infer sensitive information by combining data from multiple sources. The increased complexity of interactions due to longer and more cross-app chains makes it harder to secure all potential vulnerabilities. %Future research can work on regularly monitoring app interactions to help mitigate potential security threats.
+
+\noindent \textsf{\underline{Probability of Risky Chains.}} Among all cross-app chains, we identified the ones with privacy leakage risks and measured the proportion of these risky chains. The average probability of constructing at least one risky chain increases with the number of installed apps, e.g., from 3.28\% with 5 apps to 20.97\% with 30 apps. With \textit{fat} apps, the probability rose to 5.60\% with 5 apps and 30.06\% with 30 apps. Therefore, users should be cautious about the number of IoT apps they install and limit the use of fat apps. 
+
+%These results encourage users to be selective when installing new IoT apps, prioritizing only necessary ones and avoiding those that significantly increase privacy risks, especially fat apps. Additionally, attackers may target systems with numerous IoT apps and devices, exploiting the higher likelihood of risky connections. They are likely to focus on fat apps to amplify the risk of privacy leaks within IoT systems, taking advantage of the increased interaction complexity and potential vulnerabilities these apps introduce.
+
+
+% \vspace{1mm}
+\noindent \textsf{\underline{Typical Sensitive Devices.}} We further extracted the typical sensitive devices involved in cross-app chains and calculated their occurrence frequency related to each type of privacy leakage through \textit{direct exposure} and \textit{implicit inference}. Table~\ref{tbl:typical_dev} reported the top-80\% devices in each type ordered by frequency. We avoided the fat apps in this experiment to obtain a clear picture of the common devices involved. 
+%To identify the most commonly occurring sensitive devices with the potential to leak privacy information, we selected cross-app chains of length at least 2 in each app group and calculated the frequency of each privacy-sensitive device's occurrence associated with each privacy label  
+We found that most devices are associated with two privacy threats, \textit{Localization \& Tracking} and \textit{Activity Profiling}. 
+%The most commonly involved devices in \textit{Localization \& Tracking} include \textit{presence}, \textit{door}, and \textit{light}, while devices like \textit{camera} and \textit{audio} play crucial roles in \textit{Identification}, \textit{Activity Profiling}, and \textit{Lifecycle Transitions}. 
+In contrast, the \textit{Health Profiling} threat is associated with relatively fewer devices. %\textit{Implicit Inference} involves slightly more devices than \textit{Direct Exposure}.
+Certain devices such as cameras are associated with multiple privacy labels, they should be used cautiously or possibly restricted from integration with specific apps or services by users. %Attackers could exploit this knowledge to identify and target these devices, which are more likely to serve as potential entry points for exposing sensitive information. 
+In future research, information about typical sensitive devices can be used to develop and implement appropriate privacy controls and measures aimed at safeguarding privacy information.
+
+
+\noindent \textsf{\underline{Average Number of Risky Chains with Different Privacy Threats.}} Finally, we measured the average number of risky chains related to each type of privacy threat, under \textit{direct exposure} and \textit{implicit inference}, respectively. We analyzed three scenarios and reported the results in Figure~\ref{fig:statistics}: (1) a single sink with direct exposure, (2) a single sink with implicit inference, and (3) multiple sinks with implicit inference. The results of the three scenarios are reported in three groups (in the dashed squares) from left to right, respectively. In the first two groups, the right columns include privacy leaks within a single app (i.e., chains with length 1). Besides, the experiments were taken under two settings, i.e., without and with \textit{fat} apps. The top and bottom rows of Figure~\ref{fig:statistics} show the results of the two settings, respectively. 
+
+
+The fat app significantly increases the number of risky chains in all five privacy threat categories. Among the identified threats, {\em Localization \& Tracking} and {\em Activity Profiling} are prevalent, while detecting {\em Identification} remains challenging. This suggests that users should be aware of their location and activity patterns, including daily routines and habits. Without {\em fat} apps, the leakage due to {\em direct exposure} is relatively low. The privacy leakage due to {\em implicit inference }(Figures~\ref{fig:statistics}(e)-(f)) are notably higher than that from {\em direct exposure} (Figures~\ref{fig:statistics}(a)-(b)). Additionally, Figures~\ref{fig:statistics}(i)-(j) show that multiple-sink inference can also contribute to privacy leaks.  %are particularly vulnerable to potential privacy leaks or unauthorized tracking and should be more vigilant about granting permissions and monitoring IoT app usage. Attackers can exploit techniques such as implicit inference and leverage \textit{fat} apps to increase the likelihood of potential privacy leakage.
+
+Similar to existing detection approaches, \pname{} can detect privacy leaks in single apps. In the single-sink setting, counting single-app leakage, i.e., Figures~\ref{fig:statistics}(c), (d), (g), and (h), increases the number of chains with privacy leakage. Moreover, Figures~\ref{fig:statistics}(d) and (h) show that as the number of apps increases, a \textit{fat} app is more likely to connect to other apps. This decreases the likelihood of a direct chain between two apps. It makes \textit{direct exposure} more challenging but simplifies the \textit{implicit inference}.
+
+%Figures \ref{fig:statistics}(a) to (f) exclude single-app leakage, while Figures \ref{fig:statistics}(g) to (j) include it. Figures \ref{fig:statistics}(a) and (g), and (b) and (h) evaluate single sink with direct exposure and implicit inference, respectively. Figure \ref{fig:statistics}(c) evaluates multiple sinks with implicit inference. Figures \ref{fig:statistics}(d) to (f), and (i) and (j) replicate experiments (a) to (c), and (g) and (h), but include one fat app.
+
+
+%When single-app leakage is included, the average count of privacy threats surges, indicating that \pname{} can discover privacy leakage in both single apps and cross-app chains.
+
+% Figures \ref{fig:statistics}(g) to (j) include single app leakage as depicted in Saint~\cite{celik2018sensitive} and IoTWatch~\cite{babun2021real}, single app contributes most leakage, but their work fails to discover leakage from chains 
+
+
+
+	% Users should be aware that their location and activity patterns such as user's daily routines, habits, and interactions are more susceptible to potential privacy leaks or unauthorized tracking due to the involvement of commonly used devices like presence sensors, door sensors, and lights can contribute to localization and tracking, even if users may not perceive them as overtly privacy-invasive. Understanding that devices commonly fall under these privacy labels can help users make more informed decisions about which devices to use and how to configure them. Users might choose to avoid or limit the use of certain devices that pose higher privacy risks.
+
+
+% \begin{figure}[t]
+% 	\centering
+% 	% \begin{tabular}{c}
+% 	\includegraphics[width=0.85\linewidth]{pic/stack_priv_types-withbot.pdf}
+% 	% \end{tabular}{c}
+% 	\caption{Stacked Bar Chart on Privacy Threats(Including the leakage occurring within individual apps).}
+% 	\label{fig:stacked_priv_types}
+%  \vspace{-2em}
+% \end{figure}
+
+
+% ${A}_10*$       & turn it on when I'm here &    presence      &       &  light  \\ \hline
+% ${A}_5*$       & elvis has left &    contact    &        & thermostat \\ \hline
+% ${P}_2$       & lights off when closed &    door  &    & light  \\ \hline
+% ${P}_6$       &brighten my path&     motion     &       &  light  \\ \hline
+% ${I}_1$       &door unlocked set comfort level to home&    lock      &       &  thermostat  \\ \hline
+% ${I}_4*$       &turn off the air conditioning when I leave an area&    presence      &       &  air conditioner  \\ \hline 
+% ${P}_8$     & big switch for hello home phrases           & switch  &                & send message    \\ \hline
+
+
+\begin{table}[t]
+	\centering
+	\begin{scriptsize}
+		\begin{tabular}{p{0.2cm}|p{3.7cm}|p{0.95cm}|p{0.95cm}|p{0.95cm}}
+			\hline
+			\textbf{ID}                      & \textbf{App Name}                                   & \textbf{Device $t$}  & \textbf{Device $c$} & \textbf{Device $a$} \\ \hline
+			\hline
+			${P}_1$                          & strobe when I am home and someone arrives          & presence               &                       & alarm                 \\ \hline
+			${P}_2$                          & turn on when door unlocks                           & lock                   &                       & switch                \\ \hline
+			${P}_3$                          & its too hot                                         & temperature            &                       & sink                  \\ \hline
+			${P}_4$                          & ready for rain                                      & door                   &                       & sink                  \\ \hline
+			${P}_5$                          & door open warning light                             & door                   &                       & light                 \\ \hline
+			${P}_6$                          & notify me when motion stops for more than 2 minutes & motion                 & illuminance           & sink                  \\ \hline
+			${I}_1$                          & turn on my hue light when I get out of bed          & bed                    &                       & light                 \\ \hline
+			\rowcolor{cyan} \textbf{${P}_7$} & \textbf{initial state event streamer}               & \textbf{\makecell[l]{alarm\\ switch}} &                       & \textbf{\makecell[l]{sink$_1$\\ sink$_2$}}     \\ \hline
+			\rowcolor{cyan} \textbf{${I}_2$} & \textbf{turn heater on by switch}                   & \textbf{switch}        &                       & \textbf{heater}       \\ \hline
+			\rowcolor{cyan} \textbf{${O}_1$} & \textbf{turn off A/C after leaving home}        & \textbf{presence}      &                       & \textbf{A/C}          \\ \hline
+		\end{tabular}
+	\end{scriptsize}
+	\captionsetup{font=footnotesize}
+	\caption{The IoT apps and devices used in the case study.}
+	\label{tbl:sel_app}
+	\vspace{-8mm}
+\end{table}
+
+
+\subsection{Privacy Leakage Analysis}
+\label{sec-eval-priv}
+To provide a detailed examination and demonstrate the effectiveness of \pname{}, we present case studies using real-world IoT apps with typical devices such as alarms, doors, lights, locks, thermostats, motion detectors, and temperature sensors\cite{babun2022truth}. The apps listed in Table~\ref{tbl:sel_app}, along with their names and associated devices for each component, include $P_1$ to $P_7$ as SmartApps, $I_1$ and $I_2$ as IFTTT applets, and $O_1$ as an OpenHAB rule. $P_1$ to $P_6$ and $I_1$ are deployed in the original scenario, while $P_7$, $I_2$, and $O_1$ are intentionally used to induce leakage from the original scenario. We extract the TCA rules of each app and construct a chaining graph, shown in Figure~\ref{fig:cases}. Figure~\ref{fig:cases}(a) illustrates the chaining graph of the original scenario, while Figures~\ref{fig:cases}(b) to (d) depict the chaining graphs of scenarios with intentional leakage. By constructing the TCA rules for each app, we found that $P_4$ has two branches that share the same action, which means that each trigger in both branches has an execution probability of $1/2$. In contrast, the TCA components in the remaining apps have an execution probability of 1.
+
+
+Table~\ref{tbl:case} shows the details of the identified privacy leaks in each case, including the case number, cross-app chain, chain connection type, privacy-sensitive devices with their inference probabilities, the privacy label if leakage exists, and the type of leak. First, we examine whether the original scenario in Figure~\ref{fig:cases}(a) could potentially leak sensitive information. App $P_4$ is an individual app with a sink. When the sink is activated, the trigger \textit{door.open} in $P_4$ has an inference probability of $\frac{1}{2}$, and no leakage is detected. Both apps $I_1$ and $P_5$ can form a chain through the physical channel \textit{light-illuminance}, via an \textit{influence-enable} relation with $P_6$. When $P_6$ sends a message, the trigger \textit{bed.out} in $I_1$ and \textit{door.open} in $P_5$ both have an inference probability of $1/2$, without causing a privacy leak. However, the action \textit{light.on} is executed deterministically, leading to a privacy leak categorized under {\em Localization \& Tracking} and {\em Activity Profiling}, as shown in case $L_1$. In case $L_2$, since $P_4$ and $P_5$ share the same trigger, a multiple-sink implicit inference can increase the inference probability of \textit{door.open} to $3/4$, resulting in a privacy leak classified as {\em Localization \& Tracking}.\oldc
+
+
+We added malicious apps that intentionally leak privacy-sensitive information. Each malicious app $P_7$, $I_2$, and $O_1$ appears to be benign. In the original scenario $P_1$, $P_2$, and $P_3$ do not leak any information. However, when these apps are chained together, privacy leakage occurs. In case $L_3$ (i.e., Figure~\ref{fig:cases}(b)), we deliberately include a \textit{fat} app $P_7$, whose sinks are connected to $P_1$ and $P_2$ via a \textit{match-activate} relation. In case $L_4$ (i.e., Figure~\ref{fig:cases}(c)), turning off the air conditioning causes the temperature to exceed a threshold, which connects $O_1$ and $P_3$ through an \textit{influence-activate} relation. In case $L_5$(i.e., Figure~\ref{fig:cases}(d)), $I_2$ connects $P_2$ and $P_3$, acting as a bridge to leak information from the entry app $P_2$. In each case, the inference probabilities are 1 due to the direct exposure from a single sink, leading to the triggers \textit{presence.present}, \textit{presence.not present}, and \textit{lock.unlock}, which leak information about {\em Localization \& Tracking}. Additionally, the actions \textit{A/C.off} and \textit{heater.on} also disclose information related to {\em Localization \& Tracking} and {\em Activity Profiling}.
+
+% TWeB67jq-door-unlocked-set-comfort-level-to-home
+% QbT4sGYv-turn-on-the-lights-when-your-amazon-alexa-alarm-goes-off
+% wFUYwdDf-turn-off-lights-when-falling-asleep
+% Qvw8pPY7-turn-off-the-air-conditioning-when-i-leave-an-area, ZRcvtNaW-turn-off-your-a-c-when-leaving-home
+
+
+\begin{table}[t]
+	\centering
+	\begin{scriptsize}
+		\begin{threeparttable}[b]
+			\begin{tabular}{p{0.4cm}|p{1.7cm}|p{1.3cm}|p{1.8cm}|p{0.5cm}}
+				\hline
+				\textbf{Case} & \textbf{Cross-App Chain}                                & \textbf{Connection}\footnotemark[1]   & \textbf{Device($P_I$)\ \&\ Label} & \textbf{Leak}\footnotemark[2] \\ \hline \hline
+                $L_1$         & \makecell[l]{$I_1 \rightarrow P_6$ \\ $P_5 \rightarrow P_6$}                                  & \makecell[l]{$\mathbf{IE}$\\ $\mathbf{IE}$}                         & light(1):$\mathbb{B},\mathbb{C}1$              &      $\mathbf{SD}$                         \\ \hline
+				$L_2$         & \makecell[l]{$P_4$                                                                                                                                                  \\ $P_5 \rightarrow P_6$} & \makecell[l]{\\ $\mathbf{IE}$} &  door($\frac{3}{4}$):$\mathbb{B}$ & $\mathbf{TF}$\\   \hline
+				$L_3$         & \makecell[l]{$P_1 \rightarrow {\bf P_7}$                                                                                                                \\ $P_2 \rightarrow {\bf P_7}$} & \makecell[l]{$\mathbf{MA}$ \\ $\mathbf{MA}$} &  \makecell[l]{presence(1):$\mathbb{B}$ \\ lock(1):$\mathbb{B}$} & \makecell[l]{$\mathbf{SD}$ \\ $\mathbf{SD}$}\\ \hline
+				$L_4$         & ${\bf O_1} \rightarrow P_3 $                & $\mathbf{IA}$                         & \makecell[l]{presence(1):$\mathbb{B}$ \\ A/C(1):$\mathbb{B},\mathbb{C}1$}          & $\mathbf{SD}$                 \\ \hline
+				$L_5$         & $P_2 \rightarrow {\bf I_2} \rightarrow P_3$ & $\mathbf{MA} \rightarrow \mathbf{IE}$ & \makecell[l]{lock(1):$\mathbb{B}$ \\ heater:$\mathbb{B},\mathbb{C}1$}              & $\mathbf{SD}$                 \\ \hline
+
+			\end{tabular}
+			\begin{tablenotes}
+				\item[1] Match(M), Influence(I), Activate(A), Enable(E)
+                \item[2] Single-Sink(S), Multiple-Sink(T), Direct-Exposure(D), Implicit-Inference(F)
+			\end{tablenotes}
+		\end{threeparttable}
+	\end{scriptsize}
+	\captionsetup{font=footnotesize}
+	\caption{The privacy leakages identified in the case study.}
+	\label{tbl:case}
+	\vspace{-9mm}
+\end{table}
+
+
+\subsection{System Performance}
+\label{sec-eval-overhead}
+We conducted two performance evaluations: (1) processing time, which measures the one-time effort needed to extract TCA rules, and (2) calculation time, which evaluates the time required to build cross-app chains and generate privacy threat results for a set of apps. Processing time depends on the number and complexity of IoT apps. On average, processing takes 3,835.85 milliseconds per SmartApp, 0.23 milliseconds per IFTTT applet, and 225.54 milliseconds per OpenHAB rule. Calculation time averages about 7.00 milliseconds for 5 apps and 772.69 milliseconds for 30 apps. This overhead is reasonable for a smart home environment.

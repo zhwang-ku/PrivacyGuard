@@ -1,0 +1,157 @@
+\documentclass[sigconf,balance=false]{acmart}
+\usepackage{popets}
+
+% Copyright
+\setcopyright{popets}
+\copyrightyear{YYYY}
+
+% Issue info
+\acmYear{YYYY}
+\acmVolume{YYYY}
+\acmNumber{X}
+\acmDOI{XXXXXXX.XXXXXXX}
+\acmISBN{}
+\acmConference{Proceedings on Privacy Enhancing Technologies}
+\settopmatter{printacmref=false,printccs=false,printfolios=true}
+
+\usepackage{
+    bbding,
+    color,
+    colortbl,
+    enumitem,
+    float,
+    framed,
+    graphics,
+    graphicx,
+    listings,
+    makecell,
+    multirow,
+    threeparttable,
+    wrapfig,
+    xcolor,
+}
+\usepackage[linesnumbered,lined,boxed,commentsnumbered,ruled]{algorithm2e}
+\lstset{
+    basicstyle=\sffamily\scriptsize,
+    breaklines=true,
+    commentstyle=\color{gray},
+    frame=lines,
+    keywordstyle=\color{blue},
+    language=java,
+    morekeywords={def, input, title, if, else, subscribe, schedule, unsubscribe, when, rule, then, end, options, runIn},
+    numbers=right,
+    numbersep=-1pt,
+    showspaces=false,
+    showstringspaces=false,
+    stringstyle=\color{red},
+}
+\lstdefinelanguage{json}{
+    basicstyle=\sffamily\scriptsize,
+    breaklines=true,
+    commentstyle=\color{gray},
+    frame=lines,
+    keywordstyle=\color{blue},
+    morekeywords={id, name, description, service_slug, service_name,},
+    numbers=right,
+    numbersep=-1pt,
+    showspaces=false,
+    showstringspaces=false,
+    stringstyle=\color{red},
+    rulecolor=\color{black}
+}
+
+\captionsetup[lstlisting]{font={footnotesize}}
+
+\newcommand\pname{\textsf{PrivacyGuard}}
+
+\newcommand{\newc}{\color{blue}} 
+\newcommand{\oldc}{\color{black}} 
+
+
+\begin{document}
+\begin{sloppypar}
+
+%%
+%% The "title" command has an optional parameter,
+%% allowing the author to define a "short title" to be used in page headers.
+\title{\pname{}: Exploring Hidden Cross-App Privacy Leakage Threats In IoT Apps}
+
+%%
+%% The "author" command and its associated commands are used to define
+%% the authors and their affiliations.
+%% \citi{} and \state{} are fully optional.
+%% You do not need to provide values for the \city{}, \state{}, and \country{} commands 
+%% within the \author{} commands, but YOU MUST leave the blank commands in the file.
+\author{Zhaohui Wang}
+\orcid{0009-0002-8489-5106}
+\affiliation{
+  \institution{The University of Kansas}
+  \city{}
+  \state{}
+  \country{}
+}
+\email{zhwang@ku.edu}
+
+\author{Bo Luo}
+\orcid{0000-0001-8196-2436}
+\affiliation{%
+  \institution{The University of Kansas}
+  \city{}
+  \state{}
+  \country{}
+}
+\email{bluo@ku.edu}
+
+\author{Fengjun Li}
+\orcid{0000-0003-4079-2228}
+\affiliation{%
+  \institution{The University of Kansas}
+  \city{}
+  \state{}
+  \country{}
+}
+\email{fli@ku.edu}
+%%
+%% By default, the full list of authors will be used in the page
+%% headers. Often, this list is too long, and will overlap
+%% other information printed in the page headers. This command allows
+%% the author to define a more concise list
+%% of authors' names for this purpose.
+\renewcommand{\shortauthors}{Z. Wang, et al.}
+
+%%
+%% The abstract is a short summary of the work to be presented in the
+%% article.
+\begin{abstract}
+The increasing use of the Internet of Things (IoT) technology has made our lives convenient, however, it also poses new security and privacy threats. In this work, we study a new type of privacy threat enabled by cross-app chains built among multiple seemingly benign IoT apps. We find that interactions among apps could leak privacy-sensitive information, e.g., users' identification, location and tracking, activity patterns, etc. 
+To tackle this challenge, we introduce \pname{}, which extracts cross-app chains in the form of trigger-condition-action rules and identifies the corresponding privacy leakage risk with an inference probability. \pname~supports a fine-grained categorization of privacy threats to generate detailed alerts about privacy leakages. We evaluated \pname{} on a dataset with 2,101 SmartApps, 2,788 IFTTT rules, and 2,086 OpenHAB rules, respectively. The results show that \pname{} could uncover hidden privacy leaks that existing studies fail to detect. For example, 7.67\% chains constructed by two seemingly benign IoT apps could leak at least one type of privacy information, while over 80\% of the leaks involved privacy information regarding {\em Localization \& Tracking} and {\em Activity Profiling}.
+\end{abstract}
+
+%%
+%% Keywords. The author(s) should pick words that accurately describe
+%% the work being presented. Separate the keywords with commas.
+\keywords{IoT security and privacy, privacy leakage, IoT app privacy}
+
+
+\maketitle
+
+\input{tex/introduction}
+\input{tex/problem}
+\input{tex/privacy}
+\input{tex/leakage}
+\input{tex/design}
+\input{tex/evaluation}
+\input{tex/relatedwork}
+\input{tex/discussion}
+\input{tex/conclusion}
+\input{tex/acknowledgement}
+
+
+\bibliographystyle{ACM-Reference-Format}
+\bibliography{tex/reference}
+
+\input{tex/appendix}
+
+\end{sloppypar}
+\end{document}
+\endinput

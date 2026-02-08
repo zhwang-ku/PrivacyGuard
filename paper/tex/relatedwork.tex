@@ -1,0 +1,82 @@
+\section{Related work}
+
+% \begin{table*}[t]
+% 	\caption{Comparison between \pname{} and related work ($\medbullet$: include, $\medcirc$: not include.)}
+% 	\centering
+% 	\begin{scriptsize}
+% 		% \begin{tabular}{l|l|l|l|l|l|l|l}
+% 		\begin{tabular}{p{2.6cm}|p{0.6cm}|p{0.8cm}|p{1.1cm}|p{0.5cm}|p{0.85cm}|p{1.1cm}|p{0.9cm}|p{1.2cm}}
+% 			% \begin{tabular}{|l|l|l|}
+% 			\hline
+%    & \makecell[l]{\textbf{Soteria}\\\cite{celik2018soteria}} &\makecell[l]{\textbf{IoTGuard}\\\cite{celik2019iotguard}} &\makecell[l]{\textbf{HomeGuard}\\\cite{chi2020cross}}& \makecell[l]{\textbf{SAINT}\\\cite{celik2018sensitive}} & \makecell[l]{\textbf{IoTWatch}\\\cite{babun2021real}} & \makecell[l]{\textbf{Surbatovich}\\\cite{surbatovich2017some}} & \makecell[l]{\textbf{SafeChain}\\\cite{hsu2019safechain}} & \pname{}  \\ \hline
+% 			\hline
+% 			Static Analysis               & $\medbullet$                  & $\medbullet$ & $\medbullet$ & $\medcirc$   & $\medcirc$ & $\medbullet$ & $\medcirc$ & $\medbullet$ \\ \hline
+% 			Dynamic Analysis              & $\medbullet$                  & $\medbullet$ & $\medbullet$ & $\medcirc$   & $\medbullet$ & $\medbullet$ & $\medbullet$ & $\medcirc$ \\ \hline
+% 			Multiple Apps                 & $\medbullet$                  & $\medbullet$ & $\medcirc$   & $\medbullet$ & $\medbullet$ & $\medbullet$ & $\medbullet$   & $\medbullet$ \\ \hline
+% 			Multiple Platforms            & $\medbullet$                  & $\medbullet$ & $\medcirc$   & $\medbullet$ & $\medbullet$ & $\medbullet$ & $\medcirc$   & $\medbullet$ \\ \hline
+% 			Device Profile                & $\medbullet$                  & $\medbullet$ & $\medcirc$   & $\medcirc$   & $\medcirc$   & $\medcirc$   & $\medcirc$   & $\medbullet$ \\ \hline
+% 			Device Privacy Categorization & $\medcirc$                    & $\medcirc$   & $\medcirc$   & $\medcirc$   & $\medcirc$   & $\medcirc$   & $\medcirc$   & $\medbullet$ \\ \hline
+% 			Privacy Inference             & $\medcirc$                    & $\medcirc$   & $\medcirc$   & $\medbullet$ & $\medcirc$   & $\medcirc$   & $\medbullet$   & $\medbullet$ \\ \hline
+% 			Inference Probability         & $\medcirc$                    & $\medcirc$   & $\medcirc$   & $\medcirc$   & $\medcirc$   & $\medcirc$   & $\medcirc$   & $\medbullet$ \\ \hline	
+
+% 		\end{tabular}
+% 	\end{scriptsize}
+% 	\flushleft{
+% 		\footnotesize
+% 		%$\medbullet$: include, $\medcirc$: not include.
+% 	}
+% 	\label{tbl:related_work}
+% \end{table*}
+
+
+\begin{table*}[t]
+	\centering
+	\begin{scriptsize}
+		\begin{tabular}{l|l|l|l|l|l|l|l|l}
+			\hline
+			Tool Name                                      & Platforms                & Static Analysis & Dynamic Analysis & Multiple Apps & Privacy Categorization & Device Profile & Privacy Inference & Inference Probability \\ \hline
+			\hline
+			\textbf{Soteria}\cite{celik2018soteria}        & SmartThings               & $\medbullet$    & $\medcirc$       & $\medbullet$  & $\medcirc$             & $\medcirc$     & $\medcirc$        & $\medcirc$            \\ \hline
+			\textbf{IoTGuard}\cite{celik2019iotguard}      & SmartThings,IFTTT         & $\medbullet$    & $\medbullet$     & $\medbullet$  & $\medcirc$             & $\medcirc$     & $\medcirc$        & $\medcirc$            \\ \hline
+			\textbf{HomeGuard}\cite{chi2020cross}          & SmartThings               & $\medbullet$    & $\medcirc$       & $\medbullet$  & $\medcirc$             & $\medcirc$     & $\medcirc$        & $\medcirc$            \\ \hline
+			\textbf{SAINT}\cite{celik2018sensitive}        & SmartThings               & $\medbullet$    & $\medcirc$       & $\medcirc$    & $\medbullet$           & $\medcirc$     & $\medcirc$        & $\medcirc$            \\ \hline
+			\textbf{IoTWatch}\cite{babun2021real}          & SmartThings               & $\medcirc$      & $\medbullet$     & $\medcirc$    & $\medbullet$           & $\medcirc$     & $\medcirc$        & $\medcirc$            \\ \hline
+			\textbf{Surbatovich}\cite{surbatovich2017some} & IFTTT                    & $\medbullet$    & $\medcirc$       & $\medbullet$  & $\medbullet$           & $\medcirc$     & $\medcirc$        & $\medcirc$            \\ \hline
+			\textbf{SafeChain}\cite{hsu2019safechain}      & IFTTT                    & $\medcirc$      & $\medbullet$     & $\medbullet$  & $\medbullet$           & $\medcirc$     & $\medbullet$      & $\medcirc$            \\ \hline
+			\textbf{\pname{}}                              & SmartThings,IFTTT,OpenHAB & $\medbullet$    & $\medcirc$       & $\medbullet$  & $\medbullet$           & $\medbullet$   & $\medbullet$      & $\medbullet$          \\ \hline
+		\end{tabular}
+	\end{scriptsize}
+	\flushleft{
+		\footnotesize
+		%$\medbullet$: include, $\medcirc$: not include.
+	}
+    \captionsetup{font=footnotesize}
+	\caption{Comparison between \pname{} and existing approaches for IoT privacy leakage detection ($\medbullet$: include, $\medcirc$: not include.)}
+	\label{tbl:related_work}
+    \vspace{-8mm}
+\end{table*}
+
+
+\noindent {\bf IoT Security and Privacy.} Various aspects of IoT security have been studied in the literature, e.g., firmware security \cite{chen2018iotfuzzer,zheng2019firm}, authentication \cite{yuan2020shattered,hutchins2018beat,yan2019towards}, device identification \cite{miettinen2017iot,bezawada2018behavioral,ortiz2019devicemien}, privileges \cite{fernandes2016security,shezan2020tkperm,chen2022practical}, and access control \cite{anggorojati2012capability,he2018rethinking,le2019access,zeng2019understanding,sikder2020kratos}. \cite{ding2018safety,ding2021iotsafe} discovered the attacker's ability to exploit physical channels, while \cite{ronen2016extended,han2018you,zhang2018homonit} explore side-channel attacks. \cite{fernandes2016flowfence,nguyen2018iotsan} proposed mechanisms for information flow control, \cite{jia2017contexlot} introduce context-based permission systems, and \cite{tian2017smartauth,celik2019iotguard} studied policy enforcement. \cite{celik2018sensitive,babun2021real} employ code analysis to trace sensitive information, \cite{acar2020peek,luo2020context} explore privacy issues through traffic analysis, \cite{babun2017identifying,babun2019system} investigate compromised devices that leak sensitive data, \cite{surbatovich2017some,bastys2018if,xu2019privacy,hsu2019safechain,mahadewa2021identifying} study the security and privacy risks associated with IFTTT rules.
+
+
+
+
+%\vspace{1mm}
+\noindent {\bf Cross-App Risk Analysis.} Research efforts have been dedicated to detecting cross-app risks in IoT environments. \cite{celik2018soteria,ding2018safety,celik2019iotguard,chi2020cross} investigate cross-app interference through static code analysis of Smartapps, \cite{wang2019charting,huang2021conflict} utilize NLP tools to perform conflict analysis in IFTTT recipes,\cite{hsu2019safechain} analyzes the privacy leakage of IFTTT chain, \cite{celik2019iotguard,alhanahnah2020scalable,yu2022tapinspector} identify conflicts in both Smartapps and IFTTT applets, and \cite{trimananda2020understanding,yu2022tapinspector} use model checker to discover conflicts between apps. In addition, \cite{nagendra2020intent} explores violations in cross-vendor interactions, \cite{ding2018safety,ding2021iotsafe} investigates physical channel interference between apps.
+
+Cross-app risks exist in Android apps, as they enable cross-app communication through Inter-Component Communication (ICC), which provides APIs for components to exchange data and reuse functions between different apps, introduces risks such as privacy leakage \cite{li2014automatically, li2015iccta, zhang2017contextual, samhi2021raicc, wu2024leaking}, privilege escalation \cite{felt2011permission, bagheri2015covert, he2016detecting, zhong2017privilege, demissie2020security}, and collusion attacks \cite{elish2015need, bosu2017collusive, elish2018identifying}. Due to differences in platforms and ecosystems, the risk of cross-app exploitation in Android apps arises from the abuse of ICC APIs, existing studies have not been able to establish cross-app chains, making it difficult for attackers to glean information leakage from such chains. Additionally, Android apps primarily interact with sensors on smartphones, which limits the potential scope of attacks. \cite{felt2011permission} introduces the risk of an app with permissions performing a privileged task for a malicious app, \cite{li2015apkcombiner} combines different apps into a single APK to perform cross-app analysis, \cite{lu2012chex,li2015iccta,wei2018amandroid} detect inter-component information leaks by static taint analysis, \cite{demissie2020security} hijacks a defective privileged app to forward attacking intents, \cite{samhi2021raicc} models ICC links and increases the privacy leak detection rates, \cite{zhong2017privilege} detects privilege escalation by control flow graph, \cite{elish2015need,elish2018identifying} build ICC maps and flow analysis to detect collusion attack, \cite{wu2024leaking} explores the privacy risk in cross-app content sharing activities, \cite{alhanahnah2020dina} detects malicious inter-app communication activities in dynamically loaded code.
+
+
+%\vspace{1mm}
+\noindent {\bf Comparison to Existing Works. } Table \ref{tbl:related_work} compares \pname{} with the most relevant works. Surbatovich et al.~\cite{surbatovich2017some} and Cobb et al.~\cite{cobb2020risky} build an information flow model to analyze integrity/secrecy violations. However, their work fails to consider actual attribute values and neglects the privacy threat that arises from a chain of safe rules. SafeChain~\cite{hsu2019safechain} utilizes dynamic analysis and model checking to detect privilege escalation and privacy leakage between IFTTT rules. However, their approach works only online, doesn't cover all trigger-action leaks, ignores taint sinks, and limits chain length to 2 without handling multiple chains or measuring threat levels. All the studies mentioned use coarse-grained privacy labels.
+
+SAINT~\cite{celik2018sensitive} provides a static taint analysis tool to identify possible data-leak paths in individual SmartApps, considering five types of taint sources, including {\em device states}. IoTWatch~\cite{babun2021real} utilized NLP to classify text data into privacy labels, including device information and states. While some device states may lead to compromising inferences, not {\em all} of them are sensitive, and they only focus on individual apps, neglecting cross-app privacy leaks where an app is considered leakage-free if no sensitive data is transmitted out of its sinks. As a result, data-leak paths identified by SAINT and IoTWatch may contain several false positives.
+
+Soteria~\cite{celik2018soteria}, IoTGuard~\cite{celik2019iotguard}, and HomeGuard~\cite{chi2020cross} investigated property violations caused by cross-app interactions in SmartApps. Similarly, we utilize static analysis on associated rules/chains, but our focus is on a different privacy leakage problem. In our scenario, two apps may not be chained together even if their \textit{trigger} and \textit{action} are associated with the same capability, such as a switch, because the switch can control devices at different sensitivity levels. Therefore, we extract text data such as descriptions, prompts, and variable names in static analysis to construct device context/usage, a factor not considered in their approaches.
+
+
+
+None of the existing works provide a systematic categorization of device privacy, and they overlook privacy inference threats within app conditions. \pname{} stands out as the only privacy analysis tool that comprehensively addresses privacy inference threats across different platforms and provides additional processing for probability-based inference in static analysis.  
+
+% IoTMon~\cite{ding2018safety} discovered possible physical interactions across apps and identified potential devices associated with them. Celik et al.~\cite{celik2018sensitive} identified taint sources and sinks in IoT apps, and performed static analysis to identify sensitive data flows through backward taint tracking. Celik et al.~\cite{celik2018soteria} extracted the state model from the source code and applied model checking to verify the safety, security, and functional properties of individual apps and multiple app environments. Celik et al.~\cite{celik2019iotguard} added extra logic to the source code, collected app information, and detected violations in app interactions. Chi et al.~\cite{chi2020cross} extracted rule semantics and configurations, detected and handled cross-app interference threats, and provided risk levels for identified threats. Babun et al.~\cite{babun2021real} classified IoT strings into privacy labels, enabled users to select privacy preferences, and informed them if the privacy preferences and labels did not match. Although device identification was used in~\cite{ding2018safety}, the privacy threats of devices were not considered. Multiple apps analysis existed in~\cite{ding2018safety,celik2018soteria,celik2019iotguard,chi2020cross}, but none of them identified trigger or condition threats in app chains or realized that seemingly safe app chains could still leak users' privacy information. Additionally, most of these studies ignored the physical chain and condition chains. Therefore, our work is the first to perform trigger and condition inference, and to realize the threat of devices and combination threats of app chains, which were missing in all the other tools included in Table \ref{tbl:related_work}.

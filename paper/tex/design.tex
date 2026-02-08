@@ -1,0 +1,473 @@
+\section{\pname{}~Design}
+\label{sec-system}
+
+In this section, we introduce \pname{}, a privacy analysis tool designed to identify potential privacy leakage risks in a multi-app multi-platform environment. As depicted in Figure~\ref{fig:architecture}, \pname{} extracts text data from apps, infers device types and states (i.e., {\em device profile generator}), analyzes the app and constructs TCA rules (i.e., {\em rule constructor}), identifies cross-app chains (i.e., {\em chain builder}), and conducts privacy inference analysis (i.e., {\em privacy threat detector}).
+
+
+%This section focuses on discussing the design and implementation of the various modules within \pname{}. 
+
+% The main functionality of \pname{} includes automated analysis of smart apps, construction of cross-app chains, detection of inference threats, and generation of privacy reports. 
+
+% The app analyzer module is responsible for collecting relevant information and extracting trigger-condition-action rules from a collection of SmartApps. 
+
+% The text analyzer module extracts textual data from the SmartApps and infers the devices used within each app. 
+
+%The chain builder module takes the results of device identification, and extracts app interactions and unique interactions based on references from the SmartThings documentation and physical channel references.  
+
+% The privacy analysis and threat detection module receives the outputs from the chain builder and utilizes an extended privacy definition to evaluate both single-chain inference threats and combination-chain inference threats. 
+
+% Finally, \pname{} generates a privacy report that offers a comprehensive solution for privacy analysis and threat detection of SmartApps. This report assists developers and users in making informed decisions to protect user privacy effectively.
+
+
+
+\subsection{Device Profile Generator}
+\label{sub-dev-gen}
+
+Multi-linking sensors or actuators such as switches, buttons, or acceleration sensors can be connected to privacy-sensitive or non-sensitive devices. They do not inherently exhibit sensitivity when used alone. Instead, their sensitivity depends on the context and usage, for example, when controlling privacy-sensitive devices (e.g., a switch sensor linked to a lock, or an acceleration sensor linked to a door). To accurately infer privacy indications, we create a \textit{device profile} for each device, including device type and state.
+
+
+% \begin{table}[t]
+% 	\caption{Example devices classes and the associated capabilities}
+% 	\centering
+% 	\begin{scriptsize}
+% 		\begin{tabular}{p{0.5cm}|p{1.3cm}|p{1.7cm}|p{1.6cm}}
+% 			% \begin{tabular}{|l|l|l|}
+% 			\hline
+% 			\textbf{Device}     & \textbf{Capability} &\textbf{Attribute} &\textbf{Value} \\ \hline
+% 			\hline
+% 			door      & \makecell[l]{contactSensor\\doorControl\\switch} & \makecell[l]{contact\\door\\switch} & \makecell[l]{(open, closed) \\ (open, closed) \\ (on, off)} \\ \hline
+   
+% 			light      & \makecell[l]{colorControl\\switch\\switchLevel} & \makecell[l]{hue,saturation,color\\light\\level}     & \makecell[l]{0..100,0..100,0..100\\ (on, off) \\0..100} \\ \hline
+% 			ac & \makecell[l]{switch\\thermostat}  & \makecell[l]{switch\\temperature, mode}     & \makecell[l]{[on, off]\\0..100, (heat, cool)} \\ \hline
+% 		\end{tabular}
+% 	\end{scriptsize}
+% 	\label{tbl:entity_device}
+% \end{table}
+
+% \begin{table}[t]
+% 	\caption{Example devices, capabilities, attributes, and value mappings}
+% 	\centering
+% 	\begin{scriptsize}
+% 		\begin{tabular}{p{0.5cm}|p{1.3cm}|p{0.9cm}|p{1.3cm}}
+% 			% \begin{tabular}{|l|l|l|}
+% 			\hline
+% 			\textbf{Device}     & \textbf{Capability} &\textbf{Attribute} &\textbf{Value} \\ \hline
+% 			\hline
+% 			door      & \makecell[l]{contactSensor\\doorControl\\switch} & \makecell[l]{contact\\door\\switch} & \makecell[l]{(open, closed) \\ (open, closed) \\ (on, off)} \\ \hline
+% 			light      & \makecell[l]{colorControl\\switch} & \makecell[l]{hlight}     & \makecell[l]{(on, off)} \\ \hline
+% 			ac & \makecell[l]{switch\\thermostat}  & \makecell[l]{switch\\mode}     & \makecell[l]{(on, off)\\(heat, cool)} \\ \hline
+% 		\end{tabular}
+% 	\end{scriptsize}
+% 	\label{tbl:device_status}
+% \end{table}
+
+
+% \vspace{1mm}
+\noindent{\bf Text Data Extraction.} Each IoT app has a human-written {\em app description} about its main functionalities and behavior. For example, it guides the users to configure the devices to control during SmartApp installation. Besides, the {\em input prompts}, {\em section prompts}, and {\em variable names} in the preferences block statements provide useful information to assist the user in this process. For example, an input prompt \textit{which door}, a section prompt \textit{select a door}, or a variable named \textit{garageDoor} indicate a door-type device being operated. For OpenHAB rules, the device usage and context are often located in the rule description and \textit{item} definition, such as ``room light''. In IFTTT, the functionalities of triggers and actions can be deduced from their identifiers, names, and descriptions, e.g., the action \textit{turn on lights} controls a light device with the attribute \textit{light on}.
+
+%\vspace{1mm}
+\noindent{\bf Device Type Deduction.} %After identifying each component (i.e., a trigger, a condition, or an action) of the TCA rule from Section~\ref{sub-rule-constructor}, the 
+We infer the devices and their states involved in each rule component from the text data. The app descriptions often contain fuzzy information about the device. For example, a SmartApp \textit{co2-vent} has a description \textit{Turn on a switch when ${CO}_2$ levels are too high}, but its section prompt specifies that the switch is connected to a \textit{ventilation fan}. So, we extract the capability from each input statement, the input prompt, section prompt, variable names from the input statement, and the app description from the definition block. In OpenHAB rules and IFTTT applets, clues about devices and attribute values can be found in the description, label text, ID name, and variable name.
+
+We take a Natural Language Processing (NLP) approach to analyze the text data. To deduce the device, we conduct a part-of-speech (POS) tagging using the spaCy NLP library~\cite{spacy} and extract the nouns and proper nouns as candidates, which are then matched against the device type names used across different IoT platforms. This comparison is guided by a requirement that their similarity score must surpass a pre-set threshold of 0.6~\cite{islam2008semantic}. However, the texts may contain multiple distinct nouns, and the frequency of their occurrences plays a significant role in contributing to the overall outcome. To capture this, we assign a weight to each text such that a noun's score is calculated by multiplying its occurrence count by the text's weight. Since the app description is considered less significant compared to other texts, we assign it a proportionally lower weight for its nouns. This approach allows us to consider all nouns from all texts, with each noun having a unique score that reflects both its frequency and contextual importance. 
+
+\begin{figure}[t]
+	\centering
+	% \begin{tabular}{c}
+	\includegraphics[width=1\linewidth]{pic/architecture.pdf}
+	% \end{tabular}{c}
+ \captionsetup{font=footnotesize}
+	\caption{The architecture of \pname{}.}
+	\label{fig:architecture}
+ \vspace{-3mm}
+\end{figure}
+
+Next, we compare each noun with every known device type name to form pairs and measure their similarity. If the similarity is below a predefined threshold, the pair is discarded. For each valid pair, a score is calculated by multiplying the noun's score by its similarity to the device type name. These pairs are then sorted in descending order based on their scores. The device type name from the pair with the highest score is selected as the associated device type for that noun. This process is repeated for each candidate noun to determine the device type that appears most frequently, which is then selected as the resulting device type.
+
+%\vspace{1mm} 
+\noindent{\bf Device State Inference.} Since devices in SmartApps are linked to specific capabilities, and OpenHAB rules use similar actions to SmartApps, such as \textit{on/off}, \textit{open/close}, there's no need to infer device states in those cases. However, IFTTT applets present a different challenge: some devices support more actions on the IFTTT platform. For example, \textit{Philips Hue} can perform additional actions such as \textit{blinking}, \textit{color looping}, and \textit{toggling}. To accommodate these, we use the device attributes and values in SmartThings as a reference to map a device to its possible attributes and values. For devices with additional actions, we add extra attributes and values to represent these actions. We then infer the device state by extracting verbs and their corresponding adpositions, matching them with potential actions through word similarity score comparisons. For instance, in the phrase \textit{turn off the light}, the adposition \textit{off} is associated with the verb \textit{turn}, indicating that the light is being turned off.
+
+
+% QifkQj46-turn-on-your-hue-lights-whenever-your-lock-is-unlocked
+\subsection{Rule Constructor}
+\label{sub-rule-constructor}
+
+IoT apps have common structures that make it easier to extract TCA rules. We refer to the trigger, condition, or action as a \textit{component} of a TCA rule. Our process involves identifying each component, applying the corresponding device profile, and constructing the rules for each IoT app on different platforms. \oldc We illustrate this approach with a code snippet in Listings~\ref{lst:smartapp},~\ref{lst:ifttt}, and ~\ref{lst:openhab} as examples.
+
+\begin{table}[t]
+	\centering
+	\begin{scriptsize}
+		% \begin{tabular}{|p{2cm}|p{4cm}|p{4cm}|}
+		\begin{tabular}{p{1.8cm}|p{1.7cm}|p{1.7cm}|p{0.85cm}}
+			\hline
+			 \textbf{Trigger} & \textbf{Condition} & \textbf{Action} & \textbf{Type}\\ \hline
+			\hline
+			 \makecell[l]{device: door\\attribute: contact\\operator: =\\value: closed} & \makecell[l]{device: user-defined\\attribute: mode\\operator: =\\value: auto} & \makecell[l]{device: thermostat\\attribute: mode\\operator: =\\value: auto} & \makecell[l]{SmartApp\\Actuator} \\ \hline
+			 \makecell[l]{device: presence\\attribute: presence\\operator: =\\value: present} &   & \makecell[l]{device: light\\attribute: switch\\operator: =\\value: on} & \makecell[l]{OpenHAB\\Actuator} \\ \hline
+			 \makecell[l]{device: thermostat\\attribute: temperature\\operator: >\\value: threshold} &   & \makecell[l]{device: sink\\attribute: notification \\operator: \\value: } & \makecell[l]{IFTTT\\Sink} \\
+			\hline
+		\end{tabular}
+	\end{scriptsize}
+ \captionsetup{font=footnotesize}
+    \caption{Example rules extracted from Listings~\ref{lst:smartapp},~\ref{lst:ifttt}, and ~\ref{lst:openhab}.}
+	\label{tbl:final_tca}
+ \vspace{-6mm}
+\end{table}
+
+% SmartApps are developed using the Groovy language\footnote{The SmartThings platform has an ongoing transition from Groovy to Node.js. As the main logic of Groovy and Node.js SmartApps is very similar, the rule extraction and app analysis methods used in this work can be easily extended to Node.js SmartApps.}, which provides a feature to convert a SmartApp into an Abstract Syntax Tree (AST) using the \textit{ScriptToTreeNodeAdapter} class. OpenHAB rule scripts utilize a Domain Specific Language (DSL) developed in Java, with a syntax compatible with Groovy except for type casts, which can be managed using regular expressions. Therefore we utilize \textit{ScriptToTreeNodeAdapter} class for OpenHAB. IFTTT applets can be extracted as JSON files from the IFTTT website. 
+
+
+
+%\vspace{1mm}
+\noindent{\bf Rule Modeling. }
+Listing~\ref{lst:ifttt} is an IFTTT applet whose trigger and action can be directly identified from the JSON file. We excluded the filter code about when an applet should be run or skipped. Ignoring the filter code does not affect our model, as we aim to detect the execution of the rule when it is triggered. Each IFTTT applet offers at least one trigger-action pair. The ID of the trigger and action follows the format: /endpoint type/API endpoint slug. The endpoint type can be a trigger or an action, and the API endpoint slug contains the service slug and service command. A service slug corresponds to an IoT device or a service, while a service command provides information about the device attribute value. For example, \textit{temperature\_above\_threshold} indicates that the temperature is above the threshold.
+
+
+\begin{figure}[t]
+	\centering
+	\includegraphics[width=1\linewidth]{pic/ast.pdf}
+ \captionsetup{font=footnotesize}
+	\caption{The CFG Diagram of Listing~\ref{lst:smartapp}.}
+	\label{fig:cfg}
+ \vspace{-5mm}
+\end{figure}
+
+For SmartApps and OpenHAB rules, we first construct the Abstract Syntax Trees (ASTs). For SmartApps, we directly use the \textit{ScriptToTreeNodeAdapter} function provided by Groovy. As the script block of OpenHAB rules is syntax-compatible with Groovy, except for type casts. We use regular expressions to deal with type casting and extract the ASTs. From the AST of each app, we build a control flow graph (CFG) for static analysis, similar to prior app analysis approaches \cite{jia2017contexlot,chi2020cross,alhanahnah2020scalable}. For example, Figure~\ref{fig:cfg} shows the CFG diagram of the app in Listing~\ref{lst:smartapp}. \oldc 
+
+%\vspace{1mm} 
+\noindent\textsf{\underline{Action Nodes Extraction.}} With the AST, we search for method call nodes. In SmartApps, the \textit{subscribe} or \textit{schedule} method call nodes, such as Line 4 in Listing~\ref{lst:smartapp}, serve as the entry node of an app. In OpenHAB, the {\it when} statement such as Line 4 in Listing~\ref{lst:openhab} serves as the entry node. Method call nodes consist of a receiver, a method name, and an argument list, such as {\it thermo.auto()} and {\it light1.sendCommand(ON)} in Line 7 of Listings~\ref{lst:smartapp} and \ref{lst:openhab}.
+
+Action nodes are method call nodes that can be categorized into \textit{actuator nodes} and \textit{sink nodes}. Actuator nodes represent commands that interact with physical devices to change their states, while sink nodes communicate with external channels. We filter out method call nodes where the receivers are associated with devices, and the method names are defined as actions in the official reference, categorizing them as actuator nodes(e.g., {\it thermo.auto()} and {\it light1.sendCommand(ON)}). Additionally, we consider method call nodes involving taint sinks as sink nodes(e.g., {\it sendNotification}).
+
+%\vspace{1mm} 
+\noindent\textsf{\underline{Permission and Constraint Identification.}} In SmartApps, we extract devices' identifiers and capabilities from \textit{input} method call nodes (e.g., Line 1 in Listing~\ref{lst:smartapp}). Similarly, in OpenHAB, we identify all properties of home automation from \textit{items} definitions (e.g., Line 1 in Listing~\ref{lst:openhab}). We refer to these as permission nodes. Method nodes represent functions that can be invoked within other functions, such as {\it check()} in Line 6 of Listing~\ref{lst:smartapp}. The method call nodes and their argument lists are recorded to build a CFG. In particular, we extract method call paths from each method call node to its nearest method node, logging all the conditions encountered along the way. For example, we can extract a method call path between nodes \textit{thermo.auto()} (Line 7 in Listing~\ref{lst:smartapp}) and \textit{check()} (Line 6 in Listing~\ref{lst:smartapp}), which has a condition \textit{mode==Auto}. With all the method call paths, we construct the paths from the entry node to the action nodes. 
+% We adapt the approaches in \cite{jia2017contexlot,chi2020cross,alhanahnah2020scalable} to construct a CFG from the entry nodes to the action nodes. 
+
+
+% \begin{figure}[t]
+% 	\centering
+% 	% \begin{tabular}{c}
+% 	\includegraphics[width=1\textwidth]{pic/example_app.png}
+% 	% \end{tabular}{c}
+%     \flushleft{
+% 	   \footnotesize
+% 	   $^*$ Irrelevant lines such as metadata definitions, sections, and logging are omitted.
+%     }
+%  \caption{Code snippet of \textit{LightChangeWhenMove}}
+% 	\label{fig:example_app}
+% \end{figure}
+
+
+% \begin{figure*}[t]
+% 	\centering
+% 	% \begin{tabular}{c}
+% 	\includegraphics[width=1\linewidth]{pic/codes.pdf}
+% 	\label{fig:codes}
+% \end{figure*}
+
+
+% \begin{lstlisting}[caption=Code snippet of \textit{Buttontoturnlightsonoroff}, label={lst:app2}, escapechar=@]
+% input "button", "device.AeonKeyFob"
+% input "switchOn", "capability.switch", title: "Lights"
+% input "switchOff", "capability.switch", title: "Lights"
+% def installed() {
+%     subscribe(button, "button.pushed",allOn)
+%     subscribe(button, "button.held",allOff)
+% }
+% def updated() {
+%     unsubscribe()
+%     subscribe(button, "button.pushed",allOn)
+%     subscribe(button, "button.held",allOff)
+
+% }
+% def allOn(evt) {
+%     if(switchOn.currentSwitch == "on") { switchOn.off() }
+%     else { switchOn.on() }
+% }
+% def allOff(evt) { switchOff.off() }
+% \end{lstlisting}
+
+%\vspace{1mm}
+
+We identify condition nodes with an \textit{if} or a \textit{switch} statement by traversing backward along the path. Predicate constraints are constructed from the boolean expression in an \textit{if} statement or by combining associated \textit{case} statement(s). Then, we examine the conditions on the paths and identify all the variables associated with permission nodes, which are potential connection points for chaining TCA rules. We check if a variable is in the parameter list of the current method node and then recursively retrieve the parent node and/or its siblings along the path to locate the associated permission nodes. For example, in Listing~\ref{lst:smartapp}, the variable \textit{evt} in the parameter list of the function \textit{handler} can be associated with the capability \textit{contactSensor} based on the subscription (Line 4), thereby linking to the device \textit{door}.
+
+In SmartApps, potential triggers involve event subscription methods that subscribe event handlers to device attribute values, locations, or app touches, e.g., \textit{subscribe(door, contact.closed, handler)} in Line 4 of Listing~\ref{lst:smartapp}, or schedule call functions such as \textit{schedule} or \textit{run*} that trigger event handler methods at a specific time. For OpenHAB rules, they follow the format ``when {\em trigger}, if {\em condition}, then {\em action}'', the {\em when} statements serve as subscription nodes, e.g., Line 4 of Listing~\ref{lst:openhab}. These subscription nodes contain trigger node information, allowing us to construct the TCA rule starting from action nodes and traversing backward to subscription nodes using a graph traversal algorithm. Additionally, we identify the corresponding constraints of each trigger from the subscription method and its event handler \cite{chi2020cross,ding2018safety}. Specifically, if the trigger subscribes to a device event (e.g., \textit{contact.closed}), its constraint can be directly derived from that event. Otherwise, if it subscribes to all device events (e.g., \textit{contact}), the event handler needs to compare the event's value, which becomes the constraint of the trigger. The other conditions on the path are parsed as the constraints of conditions. 
+
+% \begin{lstlisting}[caption={SmartApp snippet of \textit{Light-change-when-move}}, label={lst:example_smartapp}, escapechar=@]
+% input "motion1", "capability.motionSensor", title: "Where"
+% input "seconds1", "number", title: "Seconds"
+% input "switch1", "capability.switch", title: "Which light"
+% def installed() { 
+%     subscribe(motion1, "motion", motionHandler) 
+% }
+% def motionHandler(evt) {
+%     if (evt.value == "active" && location.mode == "Home"){ 
+%         switch1.on() 
+%     } else { 
+%         runIn(seconds1 , scheduleCheck) 
+%     }
+% }
+% def scheduleCheck() { switch1.off() }
+% \end{lstlisting}
+
+% \begin{lstlisting}[caption={SmartApp snippet of \textit{Light-change-when-move}}, label={lst:example_smartapp}, escapechar=@]
+% input "motion1", "capability.motionSensor", title: "Where"
+% input "seconds1", "number", title: "Seconds"
+% input "switch1", "capability.switch", title: "Which light"
+% def installed() { 
+%     subscribe(motion1, "motion", motionHandler) 
+% }
+% def updated() { 
+%     unsubscribe() 
+%     subscribe(motion1, "motion", motionHandler) 
+% }
+% def motionHandler(evt) {
+%     if (evt.value == "active" && location.mode == "Home"){ 
+%         switch1.on() 
+%     } else { 
+%         runIn(seconds1 , scheduleCheck) 
+%     }
+% }
+% def scheduleCheck() { switch1.off() }
+% \end{lstlisting}
+
+
+
+
+
+
+%In a subscription or schedule function, it invokes other handler methods to perform tasks, which means the actual method call nodes, or the methods being executed, would be the other handler methods.
+
+%For example, from the code snippet in Listing~\ref{lst:example_app}, we can construct 5 paths with conditions as shown in Table~\ref{tbl:method_call_path}.
+
+% \begin{table}[t]
+% 	\caption{Examples of Method Call Node to Method Node Path}
+% 	\centering
+% 	\begin{scriptsize}
+% 		% \begin{tabular}{|p{2cm}|p{4cm}|p{4cm}|}
+% 		\begin{tabular}{l|l|l}
+% 			\hline
+% 			\textbf{Method Node}   & \textbf{Conditions}                 & \textbf{Method Call Node} \\ \hline
+% 			\hline
+% 			installed     &                            & motionHandler    \\ \hline
+% 			updated       &                            & motionHandler    \\ \hline
+% 			motionHandler & \makecell[l]{motion1.motion == active\\location.mode == Home}  & switches.on()    \\ \hline
+% 			motionHandler & motion1.motion == inactive & scheduleCheck    \\ \hline
+% 			ScheduleCheck &                            & switches.off()   \\ \hline
+% 		\end{tabular}
+% 	\end{scriptsize}
+% 	\label{tbl:method_call_path}
+% \end{table}
+
+
+
+% \begin{table}[t]
+% 	\caption{An Example of Basic Rule Extraction}
+% 	\centering
+% 	\begin{scriptsize}
+% 		\begin{tabular}{p{2.4cm}|p{2.2cm}|p{2.1cm}}
+% 			\hline
+% 			 \textbf{Trigger} & \textbf{Condition} & \textbf{Action} \\ \hline
+% 			\hline
+% 			 \makecell[l]{capability: contact\\constraint: \\door.contact = closed} & \makecell[l]{enum: mode\\constraint: \\mode = auto} & \makecell[l]{capability: thermostat\\command: thermo.auto} \\ \hline
+% 			 \makecell[l]{constraint: \\temperature\_above\_threshold} &   & \makecell[l]{command: \\send_notification} \\ \hline
+% 			 constraint: presence1.on &   & command: light1.on \\
+% 			\hline
+% 		\end{tabular}
+% 	\end{scriptsize}
+% 	\label{tbl:tca}
+% \end{table}
+
+
+
+\begin{table}[t]
+	\centering
+	\begin{scriptsize}
+		\begin{tabular}{p{1.2cm}|p{3.7cm}|p{2.2cm}}
+			% \begin{tabular}{|l|l|l|}
+			\hline
+			\textbf{Channel} & \textbf{Actuator Devices} & \textbf{Sensors} \\ \hline
+			\hline
+			\textbf{Humidity} & dehumidifier,fan,humidifier,vent  & humidity\\ \hline
+			\textbf{Leakage} & faucet,sprayer,sprinkler,valve  & water \\ \hline
+            \textbf{Location} & location  & presence  \\ \hline
+            \textbf{Luminance} & light  & illuminance  \\ \hline
+                \textbf{Motion} & blind,curtain,cleaner,door,fan,garage door,
+                gate,mop,vacuum,window & motion  \\ \hline
+            \textbf{Power} & A/C,cooler,fireplace,heater,kettle,stove,oven & gas,power\\ \hline
+			\textbf{Smoke} & fireplace,heater,purifier,stove,oven & carbon dioxide,
+                smoke, carbon monoxide \\ \hline
+                \textbf{Sound} & alarm,player,soundbar,speaker,tv & sound  \\ \hline
+                \textbf{Temperature} & A/C,cooler,fan,fireplace,heater,stove,oven,
+                thermostat & temperature  \\ \hline
+		\end{tabular}
+	\end{scriptsize}
+    \captionsetup{font=footnotesize}
+    \caption{Physical channels and the associated devices.}
+	\label{tbl:physical_channel}
+ \vspace{-8mm}
+\end{table}
+
+%\vspace{1mm}
+\noindent {\bf Rule Generation.} After modeling the rule and combining it with the \textit{device profile} of each component, we generate the TCA rules and eliminate duplicate rules to avoid redundant cross-app chains.
+
+\noindent\textsf{\underline{Rule Assembly.}} The trigger and condition constraints follow a specific structure: name.attribute-operator-value. Each component of a TCA rule is linked to a device type, an attribute, and their corresponding values. Therefore, we break down each component into 4 parts: device type, attribute, operator, and value. For instance, the action \textit{light.on} associated with the capability \textit{switch} is decomposed into: device(light), attribute(switch), operator(==), and value(on). Table~\ref{tbl:final_tca} shows three TCA rules extracted from Listing~\ref{lst:smartapp},~\ref{lst:ifttt}, and ~\ref{lst:openhab}.
+
+
+\noindent\textsf{\underline{Duplicate Rule Removal.}} Duplicate rules can lead to redundant cross-app chains, resulting in decreased efficiency and potentially incorrect outcomes. When two rules share identical triggers and conditions, and the associated action involves the same device type and state (for actuator rules) or utilizes any taint sinks (for sink rules), we classify these rules as identical. In the case of actuator rules, the action activates the triggers or enables the conditions of the other rule. If any two rules have the same action with the same device type and state, the actions can be connected to the same chains, indicating they are identical. For sink rules, if two rules share identical triggers and conditions but use different taint sinks, they serve the same purpose of sending messages externally and are therefore considered identical. After recognizing duplicate rules, we eliminate them to prevent redundant processing.
+
+
+% \vspace{-4mm}
+\subsection{Chain Builder}
+\label{subsec-chain}
+
+To create cross-app chains, we need to connect two separate TCA rules through an action-trigger/action-condition pair. The TCA rules can be categorized into \textit{actuator rules} and \textit{sink rules}. Actuator rules involve actions carried out by actuator nodes, whereas the actions within sink rules function as sink nodes, which implies that sink rules do not affect or connect with other triggers or conditions. Therefore, only the actuator rules can \textit{activate} or \textit{enable} other rules.
+
+%\vspace{1mm}
+\noindent{\bf Rule Merging.} When multiple rules share the same action, they can potentially \textit{activate} or \textit{enable} the same set of rules or chains. To reduce redundancy when building cross-app chains and simplify the calculation of rule execution likelihood (Section~\ref{sub-privacy-detector}), we combine TCA rules with the same action into what we call a \textit{merged rule}. The merged rules create several branches. Each branch represents a different TCA rule sharing the same action. Within a merged rule, each branch has an equal likelihood of leading to the execution of that action. The number of merged rules depends on the number of unique actions of the app.
+
+%\vspace{1mm}
+\noindent{\bf Rule Connection.} Rules can be explicitly or implicitly chained based on the actions match or influence on other triggers or conditions. Two rules are explicitly chained if they operate on the same device with the same device state. For implicit chaining, we followed the approach in \cite{ding2018safety} to discover shared physical channels. We identified 9 physical channels with corresponding actuator devices and sensors, as shown in Table~\ref{tbl:physical_channel}. Compared to \cite{ding2018safety}, our results include two new physical channels, \textit{sound} and \textit{power}. 
+Note that our focus is not on discovering physical channels but on identifying physical channels enabling cross-app chains with the \textit{influence} relation. Furthermore, the \textit{influence} relation is one-way, flowing from the actuator device to the sensor.
+
+Two rules connected through an action-trigger pair or an action-condition pair form an \textit{activate} or \textit{enable} relation, respectively. We can connect two rules by examining the relationship between the action node and the trigger/condition node in each rule, resulting in four distinct types of connections, i.e., \textit{match-activate}, \textit{influence-activate}, \textit{match-enable}, and \textit{influence-enable}. To connect two merged rules, we examine the action of one merged rule against all the triggers and conditions of the other merged rule.
+
+\begin{table}[t]
+	\centering
+	\begin{scriptsize}
+		% \begin{tabular}{p{2.1cm}|p{2.2cm}|p{2.8cm}}
+		\begin{tabular}{l|l|l|l}
+			\hline
+			\textbf{Platforms}           & \textbf{\# Truth}    & \textbf{Names} & \textbf{Accuracy} \\ \hline
+			\hline
+			\multirow{2}{*}{SmartThings} & \multirow{2}{*}{184} & Device Type    & 96.6\%          \\ \cline{3-4}
+			                             &                      & Device States  & 100\%        \\ \hline
+			\multirow{2}{*}{IFTTT}       & \multirow{2}{*}{935} & Device Type    & 93.0\%        \\ \cline{3-4}
+			                             &                      & Device States  & 96.2\%      \\ \hline
+			\multirow{2}{*}{OpenHAB}     & \multirow{2}{*}{100} & Device Type    & 91.0\%          \\ \cline{3-4}
+			                             &                      & Device States  & 100\%           \\ \hline
+		\end{tabular}
+	\end{scriptsize}
+	\captionsetup{font=footnotesize}
+	\caption{The accuracy of device profile inference.}
+	\label{tbl:dev_infer}
+ \vspace{-8mm}
+\end{table}
+
+\begin{table}[t]
+	\centering
+	\begin{scriptsize}
+		\begin{tabular}{p{2.3cm}|p{2.2cm}|p{2.2cm}}
+			\hline
+			\textbf{Privacy Label}       & \textbf{Direct Exposure}                                      & \textbf{Implicit Inference}                                                                            \\ \hline \hline
+			(A) Identification           & audio,camera,video & audio,camera,video                                                                                 \\ \hline
+			(B) Localization \& Tracking & location,door,lock,presence,
+   fan,cooler,heater & location,door,lock,presence,
+   cooler,fan  \\ \hline
+			(C1) Activity Profiling      & fan,cooler,heater,player,
+   A/C,light             & cooler,fan,heater,player,light                          \\ \hline
+			(C2) Health Profiling        & watch,health,wristband       & watch,health,wristband     \\ \hline
+			(D) Lifecycle Transitions    & audio,camera,health   & audio,health \\ \hline 
+        \end{tabular} 
+    \end{scriptsize}
+	\captionsetup{font=footnotesize}
+	\caption{Sensitive devices associated with different privacy threats.}
+	\label{tbl:typical_dev}
+	\vspace{-10mm}
+\end{table}
+
+%\vspace{1mm}
+\noindent {\bf Cross-app Chain Generation.} 
+Given a set of apps, we extract all the \textit{merged actuator rules} and \textit{merged sink rules} from each app to generate cross-app chains. %For each merged rule, we identify all adjacent rules that can either \textit{activate} or \textit{enable} it. 
+We start with a sink rule and connect it with all other rules via available paths until the chains cannot be extended further. Then, we extract the chains reaching their maximum lengths along all paths. More details are presented in Appendix~\ref{apdx:chain}. 
+%a \textit{sink} refers to a sink rule, while \textit{chains} represents the list of generated chains. 
+We used two stacks, \textit{nodes} and \textit{paths}, to track the current rule and the chains that have not yet reached the maximum length. Besides, we record the rules that have been visited in the \textit{visited} set to avoid loops. %Each sink rule starts as a basic chain with a length of 1 and we push the sink rule onto both \textit{nodes} and \textit{paths} stacks. While \textit{nodes} is not empty, we repeat the following steps: pop the current rule from \textit{nodes} and the current chain from \textit{paths}. If the rule has already been visited, we skip to the next iteration. Otherwise, we add the rule to the \textit{visited} set. 
+Next, we find all adjacent rules that can \textit{activate} or \textit{enable} the current rule. No adjacent rules indicate that the current chain has reached its maximum length along the path.  %so we add it to the list of generated chains. For each adjacent rule found, we push it onto the \textit{nodes} and update the current chain in \textit{paths}. We repeat these steps until \textit{nodes} is empty, at which point all the chains with their maximum lengths have been identified.\oldc
+
+\begin{figure}[t]
+	\centering
+	\includegraphics[width=0.9\linewidth]{pic/gui.png}
+ \captionsetup{font=footnotesize}
+	\caption{The interface and privacy alerts generated by \pname{}.}
+	\label{fig:gui}
+ \vspace{-6mm}
+\end{figure}
+
+\subsection{Privacy Threat Detector}
+\label{sub-privacy-detector}
+
+Given a set of IoT apps, \pname{} generates a list of cross-app chains that consist of multiple TCA rules, which can potentially leak user privacy. To measure the risk of leaks, we design a probability-based method. The probability serves as a measure of confidence to compare the risks. A higher probability indicates greater confidence about the derived privacy leakage threat.
+
+
+%An IoT app may consist of multiple TCA rules, some of which share the same action but have different triggers and conditions. 
+%\vspace{1mm}
+\noindent {\bf Execution Probability.} 
+%After constructing rules trees in Section~\ref{sub-rule-constructor}, determining which rule led to the execution of an action becomes indeterminate. However, 
+We calculate the likelihood of the triggers being activated, the conditions being satisfied and the actions being executed, which is defined as the \textit{execution probability} ($P_E$). With a single TCA rule, the execution of its action indicates that its triggers are activated and its conditions are met. So, the execution probability is 100\%. However, when $n$ TCA rules share the same action, the execution probability of each component (a trigger, a condition, or an action) of each rule is $1/n$. The overall execution probability of a component is the sum of its execution probabilities across the rules. As shown in Figure~\ref{fig:probability}(a), the action $a_1$ in the app $A_1$ is associated with three rules: $R_1 = t_1\rightarrow c_1\rightarrow c_3\rightarrow a_1$, $R_2 = t_1\rightarrow c_1\rightarrow c_2\rightarrow c_3\rightarrow a_1$, and $R_3 = t_3\rightarrow c_2\rightarrow c_3\rightarrow a_1$. Therefore, the execution probabilities of the triggers, conditions and actions in each rule are $1/3$, from which we compute the overall execution probability of each component: $P_{E_{t_3}}=1/3$, $P_{E_{t_1}}=P_{E_{c_1}}=P_{E_{c_2}}=2/3$, and $P_{E_{c_3}}=P_{E_{a_1}}=1$. 
+%We denote the execution probability of each component as $P_E$ in Figure~\ref{fig:probability}.
+
+
+
+%\vspace{1mm}
+\noindent {\bf Chaining Probability.}
+We denote the probability that two rules can be chained together as the \textit{chaining probability} ($P_C$). It is determined by two factors: (1) the \textit{connection probability} about how likely a chain can be constructed with \textit{match} or \textit{influence} relation, and (2) the number of rules connected to the second rule. For chains established via the \textit{match} relation, the connection probability is 100\%. For example, the rules \textit{turn on the light} and \textit{activate by the light} are chained deterministically. However, in chains established through the \textit{influence} relation, where two rules operate on different devices sharing the same physical channel, the connection probability may be lower. An adversary could exploit specific conditions to increase the connection probability. For instance, since illuminance is affected by factors such as weather, time of day, and light sources, the connection probability based on the light-illuminance relation could reach 100\% at night. Similar to previous work \cite{ding2018safety, wang2019charting, chi2020cross}, we assume that the attacker is aware of scenarios where the connection probability is deterministic, using a 100\% connection probability for analysis. The chaining probability between two rules is calculated by dividing the connection probability by the number of rules linked to the second rule, i.e., $1/n$. For example, in Figure~\ref{fig:probability}(a), the chaining probability between $a_1$ and $t_2$ is $P_{C_{a_1,t_2}}=1$, because only one app $A_1$ can be linked to the trigger $t_2$ of app $A_2$.
+
+
+\begin{figure}[t]
+	\centering
+	% \begin{tabular}{c}
+	\includegraphics[width=0.9\linewidth]{pic/len_cnt.pdf}
+	% \end{tabular}{c}
+	\captionsetup{font=footnotesize}
+	\caption{The average (a) number and (b) length of cross-app chains without and with a fat app.}
+	\label{fig:len_cnt}
+	\vspace{-4mm}
+\end{figure}
+
+
+%\vspace{1mm}
+\noindent {\bf Inference Probability.} 
+%If a sink rule becomes an exit rule in a chain, it poses a potential privacy leakage. 
+%Inference probability exists within the cross-app chain, while execution probability exists in TCA rules. 
+In a cross-app chain, by observing the execution of the exit app's action, an attacker could infer the status of each trigger, condition or action in the apps along the chain with a certain likelihood, referred to as \textit{inference probability} ($P_I$). A privacy leakage is defined as a {\em direct exposure} if its inference probability is 100\% or an {\em implicit inference} if the probability is larger than 50\%. When two apps are connected, the inference probability of a component in the first app 
+is the product of these three probabilities: its execution probability in the first app, the chaining probability between the two apps, and the inference probability of the trigger or condition in the second app. If the app is the exit app in the chain, the execution probability is the inference probability. For example, the inference probability of the trigger $t_1$ in Figure~\ref{fig:probability}(a) can be calculated by $P_{I_{t_1}}=P_{E_{t_1}}\times P_{C_{a_1,t_2}} \times P_{I_{t_2}}=1/3$.
+
+%Suppose an cross-app chain consists of $AP_1$ to $AP_n$, and a component $M$ in $AP_i$ has the execution probability $P_{E_i}$. The chaining probability between $AP_i$ and $AP_j$ is $P_{C_{i,j}}$, and the trigger or condition in $AP_j$ connected to $AP_i$ has the execution probability $P_{E_j}$. Then, the inference probability of component $M$ in $AP_i$ should be $P_{E_i}\times \prod_{j=i}^{n-1}{\Bigl(P_{C_{j,{j+1}}}\times P_{E_{j+1}}\Bigr)}$. We denote the inference probability of each component as $P_I$ in Figure~\ref{fig:probability}.
+
+
+\begin{figure*}[t]
+	\centering
+	% \begin{tabular}{c}
+	\includegraphics[width=1\linewidth]{pic/statistics.pdf}
+	% \end{tabular}{c}
+	\captionsetup{font=footnotesize}
+    \caption{Average number of risky chains with different privacy threats.}
+	\label{fig:statistics}
+	\vspace{-2mm}
+\end{figure*}
+
+
+\begin{figure*}[t]
+	\centering
+	% \begin{tabular}{c}
+	\includegraphics[width=0.9\linewidth]{pic/cases.pdf}
+	% \end{tabular}{c}
+	\captionsetup{font=footnotesize}
+    \caption{The chaining graphs of apps in the case study: (a) the original scenario; (b) malicious exit app; (c) malicious entry app; (d) malicious middle app.}
+	\label{fig:cases}
+\end{figure*}
+
+%\vspace{1mm} 
+\noindent {\bf Multiple-Sink Inference.} Each cross-app chain has only one exit point, known as a sink. The inference probabilities discussed above are based on observing the execution of this single sink, called \textit{single-sink inference}. In multiple cross-app chains with multiple sinks, we can observe the execution of all the sinks and combine the inference probabilities for the same component across different chains. This results in an increase in the overall inference probability called \textit{multiple-sink inference}. If $n$ cross-app chains share a common component whose inference probability in the $k$-th chain is $P_{I_k}$, the overall inference probability that this component is executed in at least one chain is $P_I=1 - \prod_{k=1}^{n}{\Bigl(1-P_{I_k}\Bigr)}$. For example, consider two cross-app chains with sinks $a_2$ and $a_4$ as shown in Figure~\ref{fig:probability}. If both sinks are activated, the overall inference probability $P_{I_{t_1}}$ increases to $4/9$, and $P_{I_{c_3}}$ increases to $2/3$.
+
+% Suppose there are $n$ different chains, where all the chains share a component. Let's denote the inference probability of the component $E_i$ in chain $i$ as $P_{E_i}$. When all the sinks are executed simultaneously, the overall inference probability of the shared component can be calculated as $1 - \prod_{i=1}^{n}{\Bigl(1-P_{E_i}\Bigr)}$. 
+
+%Take  ask an example, where the trigger $T_1$ and condition $C_3$ exist in both cases, suppose $A_1$ and $A_4$ are sinks. We can calculate the inference probabilities as follows: in scenario (a), $P_{I_{T_1}} = 1/3$, and $P_{I_{C_3}} = 1/2$; in scenario (b) $P_{I_{T_1}} = 1/6$ and $P_{I_{C_3}} = 1/3$. If both sinks $A_2$ and $A_4$ are active simultaneously, the overall inference probability of $T_1$ increases to $4/9$, and the inference probability of $C_3$ rises to $2/3$. \oldc
+
+
+%\vspace{1mm} 
+\noindent {\bf Privacy Alerts.} 
+\pname{} detects potential cross-app chains and calculates the associated inference probabilities. Figure~\ref{fig:gui} shows the interface of \pname{} and the privacy alerts for the user. Two examples of single-sink and multiple-sink inferences are shown at the top. Each provides a list of privacy-sensitive cross-app chains and the corresponding privacy threats. At the bottom, it visualizes the cross-app chains with privacy risks, where different IoT apps
+are represented by different colors, and triggers, conditions, or actions are represented by different shapes. The apps on the cross-app chains are connected by colored arrows with labels of the connection types.
+%The privacy threats table provides involved apps that might leak privacy, the privacy labels at risk, the sensitive devices and their states, the inference probabilities, and the type of leak.\oldc
+
